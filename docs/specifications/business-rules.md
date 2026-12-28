@@ -2,8 +2,8 @@
 
 **Project:** University Locker Reservation and Smart Locker Management System  
 **Document:** Business Rules  
-**Version:** 0.2  
-**Status:** Mission 00 Draft — Prepared for Project Owner Review  
+**Version:** 0.3<br>
+**Status:** Mission 00 revision for owner review<br>
 **Last Updated:** 2026-12-28
 
 ---
@@ -26,7 +26,9 @@ Locker reservation and usage must be free of charge in the initial version. The 
 
 ### BR-03 — Student-Selected Duration
 
-Students must be able to select their desired reservation duration within the minimum and maximum limits configured under the university's reservation policy. The actual minimum and maximum values remain TBD and must not be hard-coded as assumed values in Mission 00.
+Students select multiples of 30 minutes. The system policy allows 60 to 1,440 minutes (24 hours), inclusive. The full range applies at initialization. Only a University Administrator may adjust the active bounds for future bookings. Both bounds must be multiples of 30 within that range, with the minimum at or below the maximum. The step and seven-day booking horizon are fixed.
+
+Reject invalid updates and retain the current policy version. If the stored policy is incomplete or invalid, return RESERVATION_POLICY_UNAVAILABLE for availability and new booking requests. Do not substitute defaults, create a reservation or assign a locker. Record the effective policy version on confirmation and preserve existing bookings.
 
 ### BR-04 — Automatic Locker Assignment
 
@@ -34,17 +36,17 @@ The system must select and assign an eligible locker to each successfully confir
 
 ### BR-05 — Reservation Time Interval
 
-Every reservation must have a defined start time and scheduled end time. The system must use these values to determine reservation validity, expiration, and return classification. The exact boundary convention for adjacent intervals remains an open policy/design decision.
+Every reservation must have a defined start time and scheduled end time. The system must use these values to determine reservation validity, expiration, and return classification. Use [startAt, endAt). Adjacent intervals do not overlap. Eligibility at handover still requires actual release by the previous occupant. Compare instants with explicit offsets. Duration increments do not restrict the start minute.
 
 ### BR-06 — No Overlapping Reservations
 
-The system must prevent conflicting confirmed reservation assignments for the same locker. A locker must not be assigned to another reservation when the requested interval conflicts with an existing confirmed assignment.
+The system must prevent conflicting confirmed reservation assignments for the same locker. CONFIRMED, PENDING_RESOLUTION and ACTIVE assignments block the committed interval. An ended interval never overrides physical protection. A locker must not be assigned to another reservation when the requested interval conflicts with an existing confirmed assignment.
 
 ### BR-07 — Concurrent Reservation Requests
 
 When multiple students request the last eligible locker for conflicting time intervals at nearly the same time, only one request may be successfully confirmed for that locker. The system must process allocation in a way that prevents duplicate assignment. A request that cannot be confirmed because the capacity has been consumed must be rejected with an appropriate conflict or availability response.
 
-The business outcome is that one locker is never confirmed for multiple conflicting reservations. The particular transaction, locking, or database mechanism is an implementation decision for a later mission.
+For N independent valid requests competing for K equivalent eligible lockers during a common interval under healthy service, exactly min(N, K) succeed. Reject the remaining conflicts. Apply the same exclusion to replacements. The particular transaction, locking, or database mechanism is an implementation decision for a later mission.
 
 ## 3. Locker Availability and Assignment Rules
 
@@ -52,7 +54,7 @@ The business outcome is that one locker is never confirmed for multiple conflict
 
 For a selected location and requested time interval, the student-facing interface must display the number of lockers eligible for a new reservation. It must not display a selectable list of individual locker numbers before the system makes an assignment.
 
-The availability count must exclude lockers that are operationally ineligible, occupied, of unknown occupancy when emptiness is required, or already assigned to a conflicting reservation.
+Students are shown a count, never an inventory of unassigned identifiers. A count does not hold capacity. A currently confirmed-empty locker can have successive future reservations. The availability count must exclude lockers that are operationally ineligible, occupied, of unknown occupancy, or already assigned to a conflicting reservation.
 
 ### BR-09 — Locker Assignment Confirmation
 
@@ -80,7 +82,7 @@ A student may access only the locker assigned to that student's reservation and 
 
 ### BR-14 — Restricted Access After Reservation Expiration
 
-When a reservation has reached its scheduled end time but the assigned locker remains occupied, the original student may retain access only for retrieving their belongings, subject to the approved access process. This limited retrieval access must not authorize continued storage use or access by another student.
+When a reservation has reached its scheduled end time but the assigned locker remains occupied, only the verified original owner may retrieve belongings under authorized supervision. Deny automatic access when occupancy is unknown and refer the case to a Locker Operator. After release the previous entitlement ends. This limited retrieval access must not authorize continued storage use or access by another student.
 
 ### BR-15 — No Automatic Reservation Extension
 
@@ -94,7 +96,7 @@ The system must deny locker-access requests when the identity, reservation owner
 
 ### BR-17 — Reservation Expiration
 
-The system must identify a reservation as expired when its scheduled end time is reached, unless it has already been completed or cancelled. Expiration changes the reservation lifecycle state but does not prove that the locker is physically empty.
+The system must identify a reservation as expired when its scheduled end time is reached, if active and awaiting release. Resolve other states under Section 9. Expiration changes the reservation lifecycle state but does not prove that the locker is physically empty.
 
 ### BR-18 — Separate Reservation and Release Times
 
@@ -113,6 +115,8 @@ Late-return information is retained for administrative monitoring and potential 
 
 ### BR-20 — Early Return Recording
 
+A release exactly at the scheduled end completes the reservation on time with zero delay.
+
 When a locker is confirmed empty and released before the scheduled reservation end time, the system must:
 
 - Record the actual release time.
@@ -126,13 +130,11 @@ A student must not be required to wait until the scheduled end time to release a
 
 ### BR-21 — No-Show Time Limit
 
-A student must successfully unlock the assigned locker using the registered NFC student card within 30 minutes after the scheduled reservation start time. The 30-minute interval is the initial no-show window.
+A student has 30 minutes of usable time from the scheduled start for the first successful NFC unlock. A verified success exactly at that deadline counts if it precedes endAt. A grant alone is insufficient. A first unlock after the effective deadline cannot activate the reservation.
 
 ### BR-22 — Automatic No-Show Cancellation
 
-If no successful NFC unlock of the assigned locker has occurred within 30 minutes after the scheduled reservation start time, the system must identify the reservation as a no-show and cancel it. The locker may be made available for future reservations only if its occupancy is confirmed as empty and its operational status permits assignment. If it is occupied or its occupancy is unknown, it must remain unavailable in accordance with BR-10 and BR-28.
-
-The interaction between the 30-minute no-show window and a reservation whose total duration is shorter than 30 minutes remains an open decision; see Section 12.
+After the allowance elapses, resolve pending device evidence before deciding. If there was no timely success or service exception, transition once to NO_SHOW. This state represents cancellation for non-attendance. Do not follow it with CANCELLED. Apply BR-10, BR-26 and BR-28 independently. A failed presentation of an invalid card does not pause the clock.
 
 ### BR-23 — No-Show Event Recording
 
@@ -178,28 +180,82 @@ Raw NFC card secrets, raw credential payloads, and other sensitive authenticatio
 
 A locker must not become eligible for reassignment until its empty state and actual release have been confirmed through an approved trusted process. A locker whose occupancy state is unknown must be treated as unavailable for new assignments whenever emptiness is required to protect a student's belongings.
 
-The confirmation mechanism may be hardware-based, operator-confirmed, or simulated in the initial prototype, but the final method has not been selected. A user request to release a locker, by itself, is not proof that the locker is empty.
+In the prototype, a permitted Locker Operator or a trusted simulator in a test environment may attest emptiness. Production device integration remains open. A student request, an expired reservation or a closed door alone cannot establish release. Evidence must relate to the current assignment and follow the last possible opening. An empty observation without confirmed release is insufficient for reassignment.
 
-### BR-29 — Reservation Cancellation Policy
+### BR-29 — Cancellation policy
 
-A student may request cancellation only for a reservation that belongs to that student. The system must accept or reject the request according to the university-approved cancellation policy. Until the policy is defined, Mission 00 does not specify cancellation time limits, eligibility windows, or consequences. Cancellation must not override BR-10 or BR-28: an occupied or not-confirmed-empty locker must not be reassigned solely because its reservation was cancelled.
+Only the student owner may voluntarily cancel before startAt. From startAt onward, reject voluntary cancellation. After use, offer early release instead. Administrative or service cancellation requires authority, a cause and evidence that use has not begun. Cancellation never overrides BR-10 or BR-28.
 
-## 9. Reservation State Machine
+### BR-30 — Safe replacement
 
-The following state model describes the business lifecycle. It is a Mission 00 model, not an implementation prescription. State changes must preserve the invariants in Section 10.
+At the scheduled start and before first access, recheck location, operation, occupancy, prior release and outstanding assignments. When the former occupant blocks handover or the locker is unavailable before an unlock attempt, find an eligible replacement at the same location covering the entire remaining interval. Change the current assignment atomically, revoke the incoming student's obsolete entitlement, preserve the previous occupant's retrieval right, record both assignments and communicate the new number to the incoming owner. Prevent concurrent replacement of the same capacity.
 
-| Current State | Trigger / Condition | Next State | Required Business Outcome |
+### BR-31 — Unavailable service
+
+If replacement is required and unavailable, or service cannot be provided by endAt, cancel unused service without adverse history. Record actor, reason and underlying incident separately. If use is uncertain, first establish what happened under BR-33. Preserve custody and recovery rights throughout investigation.
+
+### BR-32 — Unlock evidence
+
+Associate each command with its authorization event, reservation, assignment, locker and trusted device. Record the occurrence and receipt times separately. Only a verified SUCCESS for a granted command on the right assignment at a permitted time can activate the reservation. Record FAILED independently. A timeout is UNKNOWN with reason TIMEOUT. Evidence for one assignment must never grant access to another.
+
+### BR-33 — Device incidents
+
+On failure or uncertainty, notify the scoped operator and remove the affected locker from new allocations. After an attempted unlock, automatic replacement requires proof of failure and confirmed emptiness. For an ambiguous outcome, block further automatic attempts and replacement until investigation resolves it. Once use has begun, retain the current reservation and open a separate incident. Ordinary expiry still applies. Protect belongings until verified release.
+
+### BR-34 — Usable allowance
+
+Subtract the union of verified service interruptions from elapsed time since startAt. An interruption runs from loss of service until use is restored and communicated. Ignore time before startAt. Resume the remaining allowance only, never extend endAt. For an 08:00 start with an interruption from 08:20 to 08:35, the effective deadline is 08:45, subject to endAt. If the end cuts short the opportunity because of service failure, apply BR-31. Order evidence by trusted occurrence time. Conflicting late evidence requires an audited review and must not silently reopen terminal access.
+
+### BR-35 — Student overlap
+
+Prevent overlapping commitments for one student across locations, including concurrent submissions. CONFIRMED, PENDING_RESOLUTION and ACTIVE bookings hold the student interval. Non-overlapping bookings are permitted. A completed early return frees the unused interval, subject to handover protection.
+
+### BR-36 — Booking window
+
+Start times must be from now through seven days ahead, inclusive. The full requested interval must be allowed by the location schedule, including on holidays. No direct extension is available. A new request undergoes all eligibility checks.
+
+### BR-37 — Lost, damaged or replaced cards
+
+Verify the reporting student's identity, deactivate the affected credential and bind a replacement only to the same verified identity. Deny the former credential. Emergency retrieval requires a scoped operator, identity verification and a recorded outcome. No QR fallback is offered.
+
+### BR-38 — Retry safety
+
+Repeated delivery of the same booking request, assignment change, unlock result or release confirmation must have one business effect. Scope retry identifiers to actor and operation. Reject different content under the same identifier. Preserve contradictory or stale device reports for review without changing the current assignment or release time.
+
+### BR-39 — Role and event scope
+
+| Actor | Permitted scope |
+| :--- | :--- |
+| Student | Own bookings, current assigned number, changes and safe reasons. No other student's information. |
+| Locker Operator | Assigned locations only. Inspect, report faults, update permitted operational fields, confirm release and review necessary incidents. No university-wide policy changes. |
+| University Administrator | Authorized locations, locker configuration, policy bounds, usage and permitted audit details. Physical confirmation requires separate operator authority. |
+| Trusted Locker Access Device | Only its own authorized equipment and linked operations. No management or history access. |
+
+Staff can inspect capacity in scope. Student-only actions require the Student role. Log sensitive reads, administrative changes and technical decisions with actor or source, time, target and outcome. Separate operational events from aggregate reporting. Never disclose raw credentials. When maintenance or location deactivation affects bookings, flag them for review without releasing property.
+
+### BR-40 — Return classification and responsibility
+
+Compare trusted actualReleaseAt with the original endAt before rounding. Earlier, equal and later releases are EARLY_RETURN, ON_TIME_RETURN and LATE_RETURN respectively. Delay is the positive part of the difference. Preserve exact timestamps even for sub-minute delays. Record responsibility separately. Technical delays carry no adverse student history. Hold any adverse attribution while the cause is uncertain. No automatic financial penalties or suspension apply. Unused cancellations and no-shows do not generate synthetic returns.
+
+## 9. Reservation state machine
+
+| Current state | Trigger | Next state | Outcome |
 | :--- | :--- | :--- | :--- |
-| `CONFIRMED` | First successful NFC unlock occurs within the permitted reservation period. | `ACTIVE` | Record the successful access event and allow access under the reservation rules. |
-| `CONFIRMED` | No successful NFC unlock occurs within 30 minutes after `startAt`. | `NO_SHOW` | Record the no-show and cancel the reservation. Reassignment remains subject to confirmed-empty and operational-eligibility checks. |
-| `CONFIRMED` | Student cancellation request is accepted under the approved cancellation policy. | `CANCELLED` | Record cancellation; do not reassign an occupied or not-confirmed-empty locker. |
-| `ACTIVE` | Locker is confirmed empty and released before `endAt`. | `COMPLETED` | Record early release and make the locker eligible for future reservations if operationally eligible. |
-| `ACTIVE` | Scheduled `endAt` is reached before confirmed release. | `EXPIRED` | Expire the reservation but keep an occupied or unknown-state locker unavailable. |
-| `EXPIRED` | Locker is later confirmed empty and released. | `COMPLETED` | Record actual release and late-return duration; make the locker eligible if operationally eligible. |
+| New request | Successful assignment | CONFIRMED | Store one current locker and policy version. |
+| CONFIRMED | First timely verified unlock | ACTIVE | End first-use tracking. |
+| CONFIRMED | Valid pre-use cancellation | CANCELLED | Record cause and preserve occupancy protection. |
+| CONFIRMED | Allowance exhausted under BR-22 | NO_SHOW | Record non-attendance once. |
+| CONFIRMED | Service obstruction or unresolved outcome | PENDING_RESOLUTION | Block unsafe access and record the interruption. |
+| PENDING_RESOLUTION | Original or replacement service restored before end | CONFIRMED | Communicate assignment and resume remaining time. |
+| PENDING_RESOLUTION | Timely unlock established | ACTIVE | Apply subsequent events in occurrence order. |
+| PENDING_RESOLUTION | Investigation establishes a true no-show | NO_SHOW | Require the full usable allowance and no unresolved exception. |
+| PENDING_RESOLUTION | Service cannot be delivered and non-use is confirmed | CANCELLED | Record service cause without student fault. |
+| ACTIVE | Technical incident during use | ACTIVE | Retain custody and open an incident. |
+| ACTIVE | Confirmed release at or before end | COMPLETED | Record early or on-time release. |
+| ACTIVE | Scheduled end reached without confirmed release | EXPIRED | Stop ordinary access and preserve retrieval rights. |
+| EXPIRED | Verified release received | COMPLETED | Classify by actual occurrence, even if reported late. |
 
-`NO_SHOW`, `CANCELLED`, and `COMPLETED` are terminal reservation states in this initial model. An `EXPIRED` reservation may be completed only when the related locker is confirmed empty and released. The scheduled end time and actual release time remain separate regardless of state.
-
-**Open lifecycle edge case:** If the scheduled reservation duration is shorter than the 30-minute no-show window, the system must not infer the final state transition rule until the policy is confirmed. This is tracked in `../requirements.md` Section 14 and Section 12 of this document.
+At endAt, stop ordinary access in every state. Process delayed lifecycle events in timestamp order. If use remains uncertain, retain PENDING_RESOLUTION for investigation only. A trusted release exactly at endAt takes precedence over expiry. If a valid first unlock was reported late, apply the subsequent expiry or release immediately when due. COMPLETED, NO_SHOW and CANCELLED are terminal. An audited correction never automatically restores access.
 
 ## 10. System Invariants
 
@@ -208,23 +264,23 @@ These invariants must always hold. They are also summarized in `../requirements.
 | ID | Invariant |
 | :--- | :--- |
 | INV-01 | A locker must not have conflicting confirmed reservation assignments for overlapping time intervals. |
-| INV-02 | Every confirmed reservation must reference exactly one locker selected by the system. |
+| INV-02 | Every confirmed reservation must reference exactly one current locker selected by the system. |
 | INV-03 | A locker whose operational status is inactive or under maintenance must not be assigned to a new reservation. |
 | INV-04 | A locker known to be occupied must not be reassigned, even after its reservation expires or is cancelled. |
 | INV-05 | A locker must not be considered available for reassignment until its empty state and release are confirmed; unknown occupancy is insufficient. |
 | INV-06 | A student may access only their own assigned locker and only when the applicable identity, reservation, and access conditions authorize it. |
 | INV-07 | Scheduled reservation end time and actual locker-release time must be represented separately. |
-| INV-08 | No-show processing must be based on the absence of a successful NFC unlock within 30 minutes and must not override occupied-locker protection. |
+| INV-08 | No-show processing must be based on the absence of a successful NFC unlock within 30 usable minutes and must not override occupied-locker protection. |
 | INV-09 | Required access, reservation-lifecycle, no-show, release, and administrative events must be recorded for audit. |
 
 ## 11. Error Codes
 
-The following error identifiers are proposed business/API contract codes for Mission 00. Their HTTP status mapping is defined in `openapi.yaml`. They do not imply that the API or error handling has already been implemented.
+The following error identifiers are proposed business/API contract codes for Mission 00. Operation responses are described in `openapi.yaml`. They do not imply that the API or error handling has already been implemented.
 
 | Error Code | Meaning | Typical Condition |
 | :--- | :--- | :--- |
-| `INVALID_RESERVATION_INTERVAL` | The requested start/end interval is invalid. | End time is not after start time or required interval fields are invalid. |
-| `RESERVATION_DURATION_OUT_OF_POLICY` | The requested duration violates configured duration limits. | Requested duration is below the minimum or above the maximum policy limit. |
+| `INVALID_RESERVATION_INTERVAL` | The requested start/end interval is invalid. | Start outside the inclusive seven-day window or interval outside location hours (422). |
+| `RESERVATION_DURATION_OUT_OF_POLICY` | The requested duration violates configured duration limits. | Duration outside the active bounds or not a multiple of 30 minutes (422). |
 | `NO_LOCKER_AVAILABLE` | No eligible locker is available for the requested interval. | Capacity is exhausted or all lockers are operationally/physically ineligible. |
 | `RESERVATION_CONFLICT` | The request conflicts with an existing assignment. | Another request has already confirmed the last eligible locker. |
 | `LOCKER_UNAVAILABLE` | The locker cannot be assigned or accessed in the requested context. | Locker is inactive, under maintenance, occupied, or otherwise ineligible. |
@@ -233,26 +289,17 @@ The following error identifiers are proposed business/API contract codes for Mis
 | `LOCKER_NOT_CONFIRMED_EMPTY` | The locker cannot be released for reassignment. | Empty state is unknown or not confirmed. |
 | `FORBIDDEN` | The authenticated actor lacks permission for the operation. | Student attempts an administrative operation. |
 | `NOT_FOUND` | The requested resource does not exist or is not visible to the actor. | Unknown or inaccessible reservation, locker, or location identifier. |
+| `INVALID_REQUEST` | Input is malformed or contains forbidden fields. | Manual locker selection or invalid policy bounds (400). |
+| `UNAUTHENTICATED` | Missing or invalid authentication. | Missing bearer token (401). |
+| `INTERNAL_ERROR` | Processing failed unexpectedly. | Internal service failure (500). |
+| `RESERVATION_POLICY_UNAVAILABLE` | Active policy configuration is incomplete or invalid. | Service cannot validate a request (500). |
+| `STUDENT_RESERVATION_CONFLICT` | The student already holds an overlapping booking. | Conflicting request across sites (409). |
+| `RETRY_KEY_CONFLICT` | Retry key reused with changed input. | Conflicting replay (409). |
+| `DEVICE_REPORT_CONFLICT` | Stale or inconsistent result. | Device reports another assignment (409). |
 
 ## 12. Open Business Rules and Deferred Decisions
 
-The following decisions remain unresolved and must be explicitly addressed in a later revision:
-
-- Minimum and maximum reservation duration.
-- Whether one student may hold multiple active or overlapping reservations.
-- Detailed cancellation conditions and time windows.
-- Reservation-extension policy; extension is not part of the defined initial workflow.
-- Interaction between a reservation shorter than 30 minutes and the 30-minute no-show window.
-- Any future non-financial restrictions for repeated no-shows or late returns.
-- Lost, damaged, or replaced NFC-card procedures.
-- University identity-provider integration and authentication protocol.
-- NFC reader and locker-control hardware details.
-- Trusted method for confirming actual empty state and release.
-- Enforcement details for retrieval-only access after scheduled expiration.
-- Exact audit-event retention period and privacy requirements.
-- Exact interval boundary convention for adjacent reservations.
-
-The following are resolved for the initial version and are not open business rules: 30-minute no-show threshold; no QR fallback; free usage; automatic locker assignment; and count-only availability before assignment.
+Duration bounds, the seven-day booking horizon, the attendance allowance, replacement behavior and lifecycle states are settled. The student concurrency policy, cancellation cutoff, operator supervision and credential recovery procedures await final review. Identity integration, production hardware, trusted clock tolerance, device reporting deadlines, campus schedules and retention policy remain open. See Section 14 of the SRS.
 
 ## 13. Domain Model (Conceptual)
 
@@ -268,12 +315,17 @@ The following domain concepts and relationships are sufficient for Mission 00. T
 | `AccessEvent` | Represents a successful or unsuccessful locker-access attempt, with event time and decision information. |
 | `LockerReleaseEvent` | Represents the confirmed physical release of an emptied locker and its actual release time. |
 | `AdministrativeEvent` | Represents a relevant administrative action or status change that must be auditable. |
+| `Assignment` | Historical or current locker selection with a stable reference and effective times. |
+| `ReservationPolicy` | Versioned duration bounds captured on confirmation. |
+| `UnlockResult` | Device outcome linked to an authorized attempt, with occurrence and receipt times. |
+| `ServiceIncident` | Interruption, resolution, notification and delay attribution. |
 
 Conceptual relationships:
 
 - One `Location` contains zero or many `Locker` records; each `Locker` belongs to one `Location`.
 - One `Student` may have zero or many `Reservation` records; each reservation belongs to one student.
 - One `Locker` may be referenced by many reservations over time, but the business rules prohibit conflicting assignments and prohibit reassignment while occupied or not confirmed empty.
+- One `Reservation` retains its assignment history. Only one assignment can be current, and historical references grant no access.
 - One `Reservation` may have zero or many `AccessEvent` records.
 - A reservation may have no release event until the locker is released; once a release is confirmed for that reservation, the corresponding `LockerReleaseEvent` records the actual release.
 - Administrative actions are associated with the responsible authorized actor when available.
@@ -295,8 +347,9 @@ A locker can be `ACTIVE` and `OCCUPIED`; it is not assignable in that state. A l
 | :--- | :--- | :--- | :--- |
 | 0.1 | 2026-12-27 | Initial business-rule draft with BR-01 through BR-25. | Superseded draft |
 | 0.2 | 2026-12-28 | Added operational eligibility, access-event recording, confirmed-empty release, cancellation abstraction, state machine, invariants, error codes, and conceptual domain model; clarified no-show release protection. | Mission 00 Draft |
+| 0.3 | 2026-12-28 | Added BR-30 through BR-40, service recovery, timing boundaries, audit scope and seven reservation states. | Pending final review |
 
-**AI Assistance:** AI assistance was used to structure and cross-check the rules. Project-owner decisions are recorded as resolved where stated; remaining policy and hardware decisions are explicitly open.
+**AI Assistance:** AI assistance was used to structure and cross-check the rules. Project team decisions are recorded as resolved where stated; remaining policy and hardware decisions are explicitly open.
 
 **Human Review Status:** Pending project-owner approval.  
 **Reviewer:** Project Owner  

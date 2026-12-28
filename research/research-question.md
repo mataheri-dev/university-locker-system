@@ -2,8 +2,8 @@
 
 **Project:** University Locker Reservation and Smart Locker Management System  
 **Document:** Research Question and Evaluation Plan  
-**Version:** 0.2  
-**Status:** Mission 00 Draft — Initial Research Proposal  
+**Version:** 0.3<br>
+**Status:** Mission 00 revision for owner review<br>
 **Last Updated:** 2026-12-28
 
 ---
@@ -21,6 +21,8 @@ A locker reservation system that determines availability using reservation time 
 The system needs a reservation and assignment process that preserves allocation consistency under concurrent requests and accounts for actual locker occupancy and release. Early locker return must be recorded, and the locker can become available for future reservations only after its actual emptying has been confirmed.
 
 ## 3. Research Question
+
+**Topic status:** The project owner reports that the instructor approved the topic. The evaluation design and results require separate review.
 
 **RQ:** How can an occupancy-aware automatic locker-assignment process maintain correct locker allocation and availability in a multi-location university locker reservation system under concurrent reservation requests and delayed physical locker release?
 
@@ -58,7 +60,9 @@ H1 and H2 are correctness hypotheses. H3 is an exploratory performance hypothesi
 | Reservation overlap | Whether requested time intervals conflict with existing confirmed reservations. |
 | Locker operational status | Active, inactive, or under maintenance. |
 | Locker occupancy status | Empty, occupied, or unknown. |
-| Reservation lifecycle condition | Confirmed, active, expired, no-show, or completed/released. |
+| Reservation lifecycle condition | CONFIRMED, PENDING_RESOLUTION, ACTIVE, EXPIRED, NO_SHOW, CANCELLED or COMPLETED. |
+| Device feedback | Successful, failed, uncertain, delayed, stale or repeated results. |
+| Service continuity | Prior occupancy, time to restore service, replacement capacity and remaining allowance. |
 | Release timing | Early, on-time, or late relative to the scheduled reservation end time. |
 
 ### 6.2 Dependent Variables
@@ -70,6 +74,8 @@ H1 and H2 are correctness hypotheses. H3 is an exploratory performance hypothesi
 | Availability-count correctness | Difference between the returned available count and the number of lockers that satisfy the defined eligibility rules. |
 | Reservation outcome correctness | Whether the system confirms one valid request and rejects conflicting requests when capacity is exhausted. |
 | Release-record correctness | Whether scheduled end and actual release timestamps are recorded separately and consistently. |
+| False student attribution | Technical interruptions incorrectly recorded as student lateness or non-attendance. |
+| Recovery correctness | Duplicate effects after replay, invalid replacement assignments and incorrect remaining allowances. |
 | Response time | Time taken to return availability and reservation outcomes under the tested workload. |
 
 ### 6.3 Controlled Variables
@@ -96,6 +102,7 @@ The following criteria define the intended evaluation outcomes:
 
 - **No duplicate assignment:** No locker is confirmed for more than one conflicting reservation.
 - **Single assignment:** Each confirmed reservation references exactly one system-assigned locker.
+- **Correct acceptance:** With N independent eligible students competing for K equivalent lockers over one interval during healthy operation, exactly min(N, K) requests succeed. Replaying a request produces no extra allocation.
 - **Correct rejection:** When the last eligible locker has already been confirmed for a conflicting interval, subsequent conflicting requests are rejected rather than confirmed.
 - **Operational eligibility:** Inactive and maintenance lockers are not assigned to new reservations.
 - **Occupancy protection:** Occupied or unknown-occupancy lockers are not reassigned merely because a reservation has expired or been cancelled.
@@ -134,7 +141,7 @@ NFC access remains part of the product requirements, but the research focus is n
 - Synthetic workloads may differ from actual university demand.
 - The selected concurrency tests may not cover every possible scheduling interleaving.
 - Performance conclusions are environment-dependent and must document the test environment and workload.
-- The exact method for confirming that a locker is empty is still an unresolved integration decision.
+- Prototype evidence uses authorized inspection or controlled simulation. Production sensing and reliability remain open.
 
 ### Data and Privacy Considerations
 
@@ -146,9 +153,9 @@ The expected contribution is a documented and testable set of business rules, in
 
 This proposal is linked to:
 
-- `../docs/requirements.md` — FR-03, FR-05, FR-07, FR-17, NFR-01, NFR-04, NFR-05, and NFR-10.
-- `../docs/specifications/business-rules.md` — BR-04, BR-06, BR-07, BR-10, BR-11, BR-17 through BR-20, BR-26, and BR-28; INV-01 through INV-05 and INV-07.
-- `../docs/acceptance-criteria.md` — Features 2, 4, 10, and 11.
+- `../docs/requirements.md` — FR-03, FR-05, FR-07, FR-16, FR-17, FR-21, FR-22, NFR-01, NFR-04, NFR-05, and NFR-10.
+- `../docs/specifications/business-rules.md` — BR-04, BR-06, BR-07, BR-10, BR-11, BR-17 through BR-23, BR-26, BR-28, BR-30 through BR-35, BR-38, and BR-40; INV-01 through INV-05 and INV-07.
+- `../docs/acceptance-criteria.md` — Stories US-02, US-04, US-07, US-10, US-11 and US-13.
 - `../docs/specifications/quality-attribute-scenarios.md` — QAS-01, QAS-03, QAS-04, and QAS-09.
 - `../docs/traceability-matrix.md` — requirement-to-acceptance/API/QAS traceability.
 
@@ -158,8 +165,9 @@ This proposal is linked to:
 | :--- | :--- | :--- | :--- |
 | 0.1 | 2026-12-27 | Initial research-question draft. | Superseded draft |
 | 0.2 | 2026-12-28 | Aligned research question, hypotheses, variables, method, and evaluation criteria with concurrency and confirmed locker-release rules. | Mission 00 Draft — Initial Proposal |
+| 0.3 | 2026-12-28 | Preserved the research question and added incident, handover and replay variables. | Pending final review |
 
-**AI Assistance:** AI assistance was used to refine the research question and structure the proposed evaluation plan. The project owner must review the scope and confirm the proposed research direction.
+**AI Assistance:** AI assistance was used to refine the research question and structure the proposed evaluation plan. The project owner must review the experimental design before collecting evidence.
 
 **Human Review Status:** Pending project-owner approval.  
 **Reviewer:** Project Owner  

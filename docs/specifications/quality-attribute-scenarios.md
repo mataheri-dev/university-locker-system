@@ -2,8 +2,8 @@
 
 **Project:** University Locker Reservation and Smart Locker Management System  
 **Document:** Quality Attribute Scenarios  
-**Version:** 0.2  
-**Status:** Mission 00 Draft — Prepared for Project Owner Review  
+**Version:** 0.3<br>
+**Status:** Mission 00 revision for owner review<br>
 **Last Updated:** 2026-12-28
 
 ---
@@ -34,7 +34,7 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 ### QAS-01: Reservation Reliability and Concurrency
 
 **Related Requirement:** NFR-01 — Reliability  
-**Related Business Rules:** BR-06, BR-07, BR-10, BR-26, BR-28
+**Related Business Rules:** BR-06, BR-07, BR-10, BR-26, BR-28, BR-30, BR-35, BR-38
 
 | Element | Description |
 | :--- | :--- |
@@ -43,14 +43,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | Normal system operation under concurrent reservation requests, including periods of elevated demand. |
 | Artifact | Reservation records, locker-assignment records, and the reservation/assignment processing capability. |
 | Response | The system confirms no more than one conflicting reservation for a locker. Requests that cannot be fulfilled are rejected, and occupied, unknown-occupancy, or operationally ineligible lockers are not assigned. |
-| Response Measure | The number of duplicate or conflicting confirmed assignments is zero in the defined concurrency tests. Every confirmed reservation references exactly one system-assigned locker. Numeric workload and latency targets remain TBD. |
+| Response Measure | For N independent valid requests and K equivalent available lockers in a healthy, fixed-capacity run, exactly min(N, K) succeed. Require zero conflicting assignments and one current locker per success. Include retries and competing replacements (AC-04-03, AC-04-06, AC-04-08, AC-13-03). |
 
 **Verification Method:** Concurrent reservation tests, repeatable race tests, and consistency checks. The concurrency-control mechanism is a later design decision.
 
 ### QAS-02: Authentication, Security, and Access Authorization
 
 **Related Requirements:** NFR-02 — Security; NFR-03 — Authorization  
-**Related Business Rules:** BR-12, BR-13, BR-14, BR-15, BR-16, BR-25, BR-27
+**Related Business Rules:** BR-12, BR-13, BR-14, BR-15, BR-16, BR-25, BR-27, BR-37, BR-39
 
 | Element | Description |
 | :--- | :--- |
@@ -59,14 +59,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | Normal operation, including valid, invalid, expired, and unauthorized access attempts. |
 | Artifact | Authentication context, role-permission checks, reservation records, and NFC locker-access process. |
 | Response | The system authenticates the actor through the configured identity process, applies role-based permissions, verifies student reservation ownership, and denies unauthorized operations. NFC access decisions are recorded without exposing raw sensitive credential data in ordinary logs. |
-| Response Measure | No unauthorized access is granted in the defined security and authorization tests. All tested decisions comply with the role and reservation-ownership rules. Sensitive raw NFC credentials are not present in ordinary access logs. |
+| Response Measure | No unauthorized grant, cross-location read, revoked-card access or raw credential exposure in the role and device tests. Check AC-06-06, AC-07-03, AC-12-02 and AC-15-01. |
 
 **Verification Method:** Authentication tests, role-based authorization tests, reservation-ownership tests, NFC access tests, and audit-data inspection.
 
 ### QAS-03: Reservation, Access, and Release Data Integrity
 
 **Related Requirement:** NFR-04 — Data Integrity  
-**Related Business Rules:** BR-06, BR-07, BR-10, BR-18, BR-19, BR-20, BR-22, BR-23, BR-27, BR-28
+**Related Business Rules:** BR-06, BR-07, BR-10, BR-18, BR-19, BR-20, BR-22, BR-23, BR-27, BR-28, BR-32, BR-33, BR-34, BR-38, BR-40
 
 | Element | Description |
 | :--- | :--- |
@@ -75,14 +75,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | Normal operation, including concurrent requests, reservation-state transitions, delayed release, and recovery conditions. |
 | Artifact | Reservation, locker assignment, access-event, release-event, and audit records. |
 | Response | The system preserves the relationships among student, reservation, locker, and related events. Scheduled reservation end time remains distinct from actual confirmed release time. A locker is not treated as available until the empty state is confirmed. |
-| Response Measure | No duplicate conflicting assignment, orphaned event, or inconsistent reservation/release relationship is produced in the defined tests. Scheduled end and actual release timestamps remain separately retrievable. |
+| Response Measure | Zero orphaned events, duplicate effects or unsafe releases. Replays preserve timestamps and assignments. A grant alone never activates a booking. Compare stored events with AC-07-04, AC-07-05, AC-10-07 and AC-11-06. |
 
 **Verification Method:** Data-integrity tests, transaction-consistency tests, reservation-lifecycle tests, and release-state tests.
 
 ### QAS-04: Reservation and Availability Performance
 
 **Related Requirement:** NFR-05 — Performance  
-**Related Business Rules:** BR-07, BR-08
+**Related Business Rules:** BR-07, BR-08, BR-35
 
 | Element | Description |
 | :--- | :--- |
@@ -91,14 +91,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | Expected university workload, including periods of elevated concurrent request activity. |
 | Artifact | Availability calculation, reservation processing, and relevant data access. |
 | Response | The system returns the requested availability count or reservation outcome within the agreed response-time limits while preserving correctness. |
-| Response Measure | Maximum and percentile response times for availability and reservation operations, along with the expected request rate and concurrency level, must meet agreed numeric targets. All numeric targets are TBD. |
+| Response Measure | Measure median, p95, p99, maximum latency, throughput and technical error rate separately for search and creation. Separate valid conflict responses from technical failures. Workload and targets are TBD. |
 
 **Verification Method:** Response-time measurement and load testing after targets and workload assumptions are approved.
 
 ### QAS-05: System Availability and Recovery
 
 **Related Requirement:** NFR-06 — Availability  
-**Related Business Rules:** No direct business-rule dependency; operational management is supported by BR-24 and BR-25.
+**Related Business Rules:** BR-10, BR-28, BR-33, BR-38
 
 | Element | Description |
 | :--- | :--- |
@@ -107,14 +107,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | Normal university operations, temporary service failure, and recovery. |
 | Artifact | Application services, persistent reservation/locker data, and supporting infrastructure. |
 | Response | The service remains available within the agreed operating window. After an interruption, it resumes operation without creating conflicting assignments or incorrectly releasing occupied lockers. |
-| Response Measure | Availability percentage, Recovery Time Objective (RTO), Recovery Point Objective (RPO), and consistency after recovery must meet approved targets. Numeric targets are TBD. |
+| Response Measure | Record service availability during permitted windows, outage duration, recovery time and lost records against pre-incident data. No recovered state permits an unsafe reassignment. Availability, RTO and RPO thresholds remain TBD. |
 
 **Verification Method:** Availability monitoring, controlled recovery tests, and reservation/occupancy consistency checks after recovery.
 
 ### QAS-06: Maintainability and Change Isolation
 
 **Related Requirement:** NFR-07 — Maintainability  
-**Related Business Rules:** BR-24, BR-25
+**Related Business Rules:** BR-03, BR-24, BR-25
 
 | Element | Description |
 | :--- | :--- |
@@ -123,14 +123,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | During development and maintenance. |
 | Artifact | Application components, interfaces, configuration, and automated tests. |
 | Response | The change can be made in the relevant part of the system without unnecessary changes to unrelated parts. Existing behavior and business-rule constraints remain intact. |
-| Response Measure | Relevant automated tests pass, regression tests remain successful, and code review/dependency analysis identifies the impact of the change. Additional quantitative maintainability metrics, if required, are TBD. |
+| Response Measure | Changing duration bounds leaves previous bookings intact (AC-14-01). Review affected dependencies and run regression tests. Further quantitative metrics are TBD. |
 
 **Verification Method:** Code review, structural/dependency analysis, and regression testing during later implementation missions.
 
 ### QAS-07: Student Reservation Usability
 
 **Related Requirement:** NFR-08 — Usability  
-**Related Business Rules:** BR-03, BR-08, BR-09
+**Related Business Rules:** BR-03, BR-08, BR-09, BR-30
 
 | Element | Description |
 | :--- | :--- |
@@ -139,14 +139,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | Normal student use through the reservation interface. |
 | Artifact | Student-facing interface and reservation workflow. |
 | Response | The system provides understandable steps, presents availability as a count for the selected interval, explains the reservation result, and displays the automatically assigned locker number after confirmation. |
-| Response Measure | Representative students complete defined reservation tasks without assistance at an agreed task-completion rate and within an agreed time. Numeric usability targets are TBD. |
+| Response Measure | Measure unaided completion rate and elapsed time for finding capacity, booking and identifying a replacement number (AC-13-01). Sample and target thresholds are TBD. |
 
 **Verification Method:** Task-based usability evaluation and observation of student workflows.
 
 ### QAS-08: Event Recording and Auditability
 
 **Related Requirement:** NFR-09 — Auditability  
-**Related Business Rules:** BR-18, BR-19, BR-20, BR-23, BR-24, BR-27, BR-28
+**Related Business Rules:** BR-18, BR-19, BR-20, BR-23, BR-24, BR-27, BR-28, BR-32, BR-39, BR-40
 
 | Element | Description |
 | :--- | :--- |
@@ -155,14 +155,14 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | Normal operation and administrative review. |
 | Artifact | Access-event, reservation-lifecycle, release-event, and administrative audit records. |
 | Response | The system records the event type, timestamp, relevant reservation/locker, actor where applicable, result or reason, and trusted source where available. Sensitive raw NFC credential data is excluded. Authorized personnel can retrieve permitted records. |
-| Response Measure | Every event type designated as auditable produces a record containing its required fields. Records are retrievable only by authorized roles. Retention period and exact field policy are TBD. |
+| Response Measure | All required events in the test set include source, time, target, outcome and actor when known. Audit sensitive reads and policy changes (AC-12-04, AC-14-03). No raw NFC credentials. Retention period is TBD. |
 
 **Verification Method:** Audit-event completeness tests, record retrieval/authorization tests, and sensitive-data inspection.
 
 ### QAS-09: System Scalability
 
 **Related Requirement:** NFR-10 — Scalability  
-**Related Business Rules:** BR-07, BR-08, BR-24, BR-26
+**Related Business Rules:** BR-07, BR-08, BR-24, BR-26, BR-30
 
 | Element | Description |
 | :--- | :--- |
@@ -171,7 +171,7 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Environment | System operation under growing workload and resource demand. |
 | Artifact | Application capabilities, availability and reservation processing, data storage, and supporting infrastructure. |
 | Response | The system continues to provide availability, reservation, and administrative functions while preserving reservation consistency, role authorization, and occupied-locker protection. |
-| Response Measure | The system supports agreed target values for students, lockers, locations, and concurrent requests while meeting performance and reliability targets. Numeric capacity targets are TBD. |
+| Response Measure | Vary students, locations, lockers and concurrency in repeatable steps. Report the first observed degradation and verify correctness at each step. Approved volumes and latency limits are TBD. |
 
 **Verification Method:** Load testing, scalability testing, and performance monitoring after capacity assumptions are approved.
 
@@ -226,6 +226,7 @@ These open items align with `../requirements.md` Section 14. They do not change 
 | :--- | :--- | :--- | :--- |
 | 0.1 | 2026-12-27 | Initial quality attribute scenarios. | Superseded draft |
 | 0.2 | 2026-12-28 | Aligned BR references, separated occupancy from operational status, clarified release and audit behavior, and preserved unknown numeric targets as TBD. | Mission 00 Draft |
+| 0.3 | 2026-12-28 | Added pass conditions, measurement methods and review dependencies for the nine quality scenarios. | Pending final review |
 
 **AI Assistance:** AI assistance was used to draft and cross-check the quality attribute scenarios against the SRS and business rules.
 

@@ -2,8 +2,8 @@
 
 **Document:** Software Requirements Specification (SRS)  
 **Project:** University Locker Reservation and Smart Locker Management System  
-**Version:** 0.2  
-**Status:** Mission 00 Draft — Prepared for Project Owner Review  
+**Version:** 0.3<br>
+**Status:** Mission 00 revision for owner review<br>
 **Last Updated:** 2026-12-28
 
 ---
@@ -47,7 +47,7 @@ The system is intended to:
 - Automatic locker assignment by the system after successful validation.
 - Display of the assigned locker number after confirmation.
 - Viewing a student's own current and previous reservations.
-- Reservation cancellation subject to a university-defined policy.
+- Owner cancellation before the scheduled start, early return after use, and service cancellation with a recorded cause.
 - NFC-based access to the assigned locker.
 - Authorization of access based on identity, reservation ownership, reservation status, and locker conditions.
 - Recording successful and unsuccessful access attempts.
@@ -98,7 +98,7 @@ The exact NFC reader, credential representation, and secure communication method
 
 ### 6.3 Smart Locker Hardware
 
-The software must be able to request or coordinate locker access and receive the result needed to record an access event. During the initial software prototype, physical locker actions may be simulated. The final hardware integration method and the method for confirming that a locker is empty are unresolved.
+The software must be able to request or coordinate locker access and receive the result needed to record an access event. During the initial software prototype, physical locker actions may be simulated. The prototype accepts operator inspection or trusted simulation. Production hardware and the final method of proving release are open.
 
 ### 6.4 Administrative Interface
 
@@ -117,7 +117,9 @@ University Administrators and Locker Operators use authorized administrative fun
 | Operational Status | Whether a locker can be considered for new assignments, such as active, inactive, or under maintenance. |
 | Occupancy Status | Whether a locker is empty, occupied, or its physical state is unknown. This is distinct from operational status. |
 | NFC | Near Field Communication; the contactless technology used by the registered university student card. |
-| No-show | A confirmed reservation for which no successful NFC unlock of the assigned locker occurs within 30 minutes after the scheduled start time. |
+| No-show | No verified first unlock within 30 minutes of usable service, once outstanding device evidence is resolved. |
+| Usable time | Elapsed time since start excluding the union of verified service interruptions during the reservation. |
+| Assignment | The current locker allocated to a reservation. Replaced allocations are retained as history only. |
 | Reservation Expiration | The point at which the scheduled reservation end time is reached. Expiration does not prove that the locker is empty. |
 | Actual Locker Release | The confirmed event that the locker has been emptied and released for future use. |
 | Early Return | Actual locker release before the scheduled reservation end time. |
@@ -134,21 +136,29 @@ The word **shall** indicates a required system capability within the defined sco
 | FR-01 | The system shall allow a student with a valid university identity to access the reservation platform through the configured authentication process. |
 | FR-02 | The system shall display active university locker locations available to students. |
 | FR-03 | The system shall display the number of lockers available for a selected location and requested time interval. It shall not expose individual available locker numbers for student selection before a reservation is confirmed. |
-| FR-04 | The system shall allow a student to request a reservation by selecting a duration that complies with the configured minimum and maximum reservation limits. |
+| FR-04 | The system shall accept multiples of 30 minutes from 60 through 1,440 minutes (24 hours), subject to the active bounds. Incomplete or invalid configuration shall block new reservations with RESERVATION_POLICY_UNAVAILABLE. |
 | FR-05 | The system shall automatically assign an eligible locker to a valid reservation request and return the assigned locker information after confirmation. |
-| FR-06 | The system shall not accept a student-selected locker number as the means of choosing the assigned locker. |
-| FR-07 | The system shall prevent conflicting or overlapping confirmed assignments for the same locker, including when reservation requests are processed concurrently. |
+| FR-06 | The system shall reject creation requests containing a student-selected locker identifier or number. |
+| FR-07 | The system shall prevent conflicting or overlapping confirmed assignments for the same locker, including concurrent requests and replacement attempts. It shall prevent overlapping bookings per student and duplicate effects on retries. |
 | FR-08 | The system shall allow an authenticated student to view only their own current and previous reservations. |
-| FR-09 | The system shall allow a student to request cancellation of their own reservation and shall apply the university-defined cancellation policy. |
+| FR-09 | The system shall allow a student to request cancellation of their own reservation before its start. The system shall reject voluntary cancellation from the start onward and shall not extend reservations directly. |
 | FR-10 | The system shall validate locker-access requests presented through a registered NFC student card. |
 | FR-11 | The system shall grant locker access only when identity, reservation ownership, reservation status, permitted access conditions, and locker conditions authorize the requested access. After reservation expiration, access to a locker that remains occupied shall be limited to retrieval of belongings and shall not extend the reservation. |
 | FR-12 | The system shall record successful and unsuccessful locker-access attempts with the information required for audit and review, without storing raw sensitive NFC credentials in ordinary logs. |
 | FR-13 | The system shall allow authorized personnel to create, update, and deactivate locker records, subject to occupancy, reservation, and operational constraints. |
 | FR-14 | The system shall allow authorized personnel to create and update university locker-location records. |
 | FR-15 | The system shall allow authorized personnel to update a locker's operational status, including marking it inactive or under maintenance, and shall prevent ineligible lockers from being assigned to new reservations. |
-| FR-16 | The system shall identify reservation expiration and no-show conditions. A reservation shall be classified as a no-show when no successful NFC unlock of the assigned locker occurs within 30 minutes after its scheduled start time, subject to the unresolved short-duration edge case recorded in Section 14. |
-| FR-17 | The system shall record the scheduled reservation end time and actual locker-release time separately, confirm actual release before making a locker available again, and calculate early or late return information. |
+| FR-16 | The system shall detect expiry and record a single no-show cancellation only after the 30-minute usable allowance has elapsed without a verified unlock or outstanding technical exception. |
+| FR-17 | The system shall record the scheduled reservation end time and actual locker-release time separately, confirm actual release before making a locker available again, classify early, on-time and late returns, and record technical delay independently of student responsibility. |
 | FR-18 | The system shall provide authorized personnel with reservation and usage information permitted by their assigned roles. |
+| FR-19 | The system shall support year-round reservations, including academic breaks, for intervals allowed by the selected location. Start times shall be between now and seven days ahead, inclusive. |
+| FR-20 | The system shall allow a University Administrator to read and adjust the bounds within 60–1,440 minutes in 30-minute steps for subsequent bookings and preserve the policy version used to confirm each reservation. |
+| FR-21 | The system shall correlate an access decision with the trusted physical unlock result, track service interruptions and preserve remaining first-use time without extending the booking. |
+| FR-22 | The system shall recheck handover, assign and communicate a safe replacement at the same location for the entire remaining interval, or cancel unavailable service without student fault. |
+| FR-23 | The system shall allow authorized staff to retrieve scoped event details separately from usage aggregates and record sensitive reads. |
+| FR-24 | The system shall invalidate reported lost, damaged or replaced cards after identity verification, bind verified replacement credentials and support audited, supervised recovery. |
+
+**BC-01 — Free service.** No booking, use or return requires payment. No automatic financial penalties apply (BR-02, BR-19, BR-40).
 
 ## 9. Non-Functional Requirements
 
@@ -179,7 +189,9 @@ Detailed normative rules are maintained in `specifications/business-rules.md`. T
 | BR-17–BR-23 | Expiration, separate release timestamps, early/late returns, 30-minute no-show handling, and event recording are defined. |
 | BR-24–BR-25 | Administrative operations and role-based permissions are restricted. |
 | BR-26–BR-28 | Only operationally eligible and confirmed-empty lockers can be assigned; access attempts are recorded. |
-| BR-29 | Cancellation requests are governed by a university-defined policy whose detailed conditions remain open. |
+| BR-29 | Students can cancel their own future reservations before the start. |
+| BR-30–BR-34 | Safe handover, service cancellation, unlock evidence, incident response and usable time. |
+| BR-35–BR-40 | Student overlap, booking horizon, card recovery, retry safety, audit scope and delay attribution. |
 
 ## 11. System Invariants Summary
 
@@ -192,7 +204,7 @@ The detailed invariant catalogue is in `specifications/business-rules.md`. The f
 - **INV-05:** A locker must not be declared available for reassignment until its empty state and release have been confirmed; an unknown occupancy state is not sufficient.
 - **INV-06:** Students may access only their own assigned locker and only under permitted reservation conditions.
 - **INV-07:** Scheduled reservation end time and actual locker-release time must be stored separately.
-- **INV-08:** A no-show is based on the absence of a successful NFC unlock within the defined 30-minute period; no-show processing must not override occupied-locker protection.
+- **INV-08:** A no-show is based on the absence of a successful NFC unlock within the defined 30 minutes of usable time, excluding verified interruptions. No-show processing must not override occupied-locker protection.
 - **INV-09:** Required access, reservation-lifecycle, release, and administrative events must be recorded for audit.
 
 ## 12. Constraints
@@ -212,38 +224,34 @@ The following assumptions are used for Mission 00 and must be validated during s
 - Students have a university identity that can be verified by an approved identity service.
 - Each locker has a unique system identifier and belongs to one university location.
 - The system can obtain or maintain the operational status of each locker.
-- The system will have a trusted way to determine whether a locker is empty before it is reassigned; the technical method is not selected yet.
+- The system will have a trusted way to determine whether a locker is empty before it is reassigned; the production method remains open.
 - NFC access can be connected to the software through a reader or a simulated interface during development.
 - A confirmed reservation is associated with one automatically assigned locker.
 - The initial prototype may simulate physical locker operations before real hardware integration is available.
 
-## 14. Open Questions and Deferred Decisions
+## 14. Policy decisions and remaining dependencies
 
-The following questions remain open. They must be resolved through university policy confirmation, hardware investigation, or later engineering missions; they must not be treated as approved rules yet.
+The project team selected automatic replacement, physical unlock confirmation with incident handling, duration limits under FR-04 and FR-20, a seven-day booking horizon, seven lifecycle states with a paused allowance, and scenario-level tracing. Sections 2–9 of [Business Rules](specifications/business-rules.md) provide the detailed behavior.
 
-1. What are the minimum and maximum permitted reservation durations?
-2. Can one student hold more than one overlapping or active reservation at a time?
-3. What are the exact cancellation conditions and time limits?
-4. Is reservation extension permitted in any future version, and under what limits?
-5. How should the no-show rule behave when the reservation duration is shorter than the 30-minute no-show window or the reservation end time occurs before that window closes?
-6. What non-financial restrictions, if any, should apply to repeated no-shows or late returns? The initial version does not collect financial penalties.
-7. What is the approved process for lost, damaged, or replaced NFC student cards?
-8. Which university identity service and authentication protocol will be used?
-9. Which NFC reader and locker-control hardware will be used?
-10. What trusted technical or operational method will confirm that a locker is completely empty and physically released?
-11. How will post-expiration access be constrained to retrieval of belongings in the selected hardware/prototype environment?
-12. What are the expected numbers of students, lockers, locations, and simultaneous reservation requests?
-13. What availability, response-time, recovery, data-loss, usability, and audit-retention targets should be adopted?
-14. Which exact university operating-hour and holiday policies apply to physical locker access?
-15. What reservation interval boundary convention should apply when one reservation ends at exactly the same timestamp another begins?
+The following review proposals are included for validation in this revision. Final document approval is pending.
 
-**Resolved decisions that are not open questions:** the no-show threshold is 30 minutes after reservation start; QR-based access is excluded from the initial version; locker usage is free; and students cannot manually select locker numbers.
+- Use half-open intervals. Prevent overlapping bookings for the same student across all locations. An earlier confirmed return frees the unused interval subject to occupancy checks.
+- Allow voluntary cancellation before start only. No direct extension or automatic suspension for repeated late returns or missed reservations.
+- Verify a lost or replaced card through the university identity process. Require authorized inspection when occupancy is uncertain and supervised retrieval after expiry. Only trusted operator confirmation or controlled simulation is assumed for prototype release.
+- Availability requires a permitted location, eligible locker, confirmed emptiness and a conflict-free interval. A count is informational. Check the actual handover again at the start and before first access.
+
+### Open dependencies
+
+1. University identity provider, card verification protocol, device trust and clock accuracy, reader and lock hardware, and production evidence of physical release.
+2. Exact campus hours, holiday schedules, maintenance procedures, staff scopes, and escalation of prolonged uncertainty or delayed device reports.
+3. Approved workload and capacity, latency, operating-window availability, recovery and data loss limits, usability study targets and event retention. See [quality measures](specifications/quality-attribute-scenarios.md).
+4. Notification channel, deployment environment and detailed enforcement of retrieval-only access. Implementations must preserve the outcome even if hardware is simulated.
 
 ## 15. Related Documents
 
 | Document | Relationship |
 | :--- | :--- |
-| `acceptance-criteria.md` | Defines Gherkin scenarios for FR-01 through FR-18. |
+| `acceptance-criteria.md` | Defines Gherkin scenarios for FR-01 through FR-24. |
 | `traceability-matrix.md` | Maps requirements to business rules, acceptance criteria, API operations, quality scenarios, and future implementation/testing references. |
 | `specifications/business-rules.md` | Defines the detailed BR catalogue, reservation state machine, invariants, error codes, and domain model. |
 | `specifications/openapi.yaml` | Defines the planned OpenAPI 3.1 API contract. |
@@ -257,8 +265,9 @@ The following questions remain open. They must be resolved through university po
 | :--- | :--- | :--- | :--- |
 | 0.1 | 2026-12-24 | Initial SRS draft. | Superseded draft |
 | 0.2 | 2026-12-28 | Corrected scope and glossary; aligned BR identifiers, invariants, roles, no-show and QR decisions; clarified count-only availability and locker occupancy/release semantics. | Mission 00 Draft |
+| 0.3 | 2026-12-28 | Added FR-19 through FR-24 and BC-01, defined timing and handover rules, and separated policy revisions from open integration decisions. | Pending final review |
 
-**AI Assistance:** AI assistance was used to draft and cross-check this document. Decisions recorded as resolved are based on the project owner's stated requirements; unresolved items remain explicitly listed.
+**AI Assistance:** AI assistance was used to draft and cross-check this document. Decisions recorded as resolved are based on the project team's stated requirements; unresolved items remain explicitly listed.
 
 **Human Review Status:** Pending project-owner approval.  
 **Reviewer:** Project Owner  
