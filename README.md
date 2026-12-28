@@ -1,116 +1,118 @@
-# University Locker Reservation & Smart Locker Management System
+# University Locker Reservation and Smart Locker Management System
 
-A university-based smart locker reservation and management system designed to provide students with secure, convenient, and automated access to storage facilities across multiple campus locations.
+A university-focused smart locker reservation and management system designed to provide students with secure, convenient, and automatically assigned storage across multiple university locations.
 
-## 1. Project Overview
-
-The University Locker Reservation & Smart Locker Management System aims to simplify the process of reserving and managing lockers within a university environment.
-
-Students can reserve available lockers for a selected period, while the system automatically assigns an appropriate locker based on availability and reservation rules.
-
-The system is designed to improve resource utilization, prevent reservation conflicts, and provide secure access through university student identification cards.
-
-## 2. Project Objectives
-
-- Provide a centralized platform for locker reservations.
-- Support multiple locker locations across the university.
-- Automate locker assignment based on availability.
-- Prevent simultaneous reservations of the same locker.
-- Provide secure access using NFC-enabled student cards.
-- Improve locker utilization and management.
-- Handle reservation expiration, no-shows, and late returns.
-- Maintain reliable records of reservations and access events.
-
-## 3. Core Features
-
-### Student Features
-- View available locker locations.
-- Check locker availability.
-- Select a desired reservation duration.
-- Submit and manage reservations.
-- Access assigned lockers using an NFC student card.
-
-### Locker Management
-- Automatic locker assignment by the system.
-- Real-time availability management.
-- Support for multiple university locations.
-- Locker status monitoring.
-
-### Reservation Management
-- Year-round reservation availability.
-- Free locker usage.
-- Automatic reservation expiration.
-- No-show and late-return handling.
-- Prevention of conflicting reservations.
-
-### Access Management
-- NFC-based student authentication.
-- Access control for assigned lockers.
-- QR-based access as a possible alternative or fallback mechanism.
-
-### Administrative Features
-- Manage students and user roles.
-- Manage locker locations and lockers.
-- Monitor reservations and locker status.
-- Review access and reservation records.
-- Manage reservation policies.
-
-## 4. User Roles
-
-| Role | Responsibilities |
-|---|---|
-| Student | View availability, reserve lockers, and access assigned lockers. |
-| System Administrator | Manage users, system configuration, and overall operations. |
-| Locker Manager | Manage physical lockers, locations, and reservation operations. |
-
-## 5. Business Rules
-
-- Locker reservations are available throughout the academic year.
-- Students can choose their desired reservation duration.
-- Locker numbers are assigned automatically by the system.
-- Students cannot manually select a specific locker number.
-- Locker usage is free of charge.
-- A locker cannot be assigned to multiple active reservations at the same time.
-- The system must handle expired reservations, no-shows, and late returns.
-- Locker access must be authorized and associated with the student's reservation.
-
-## 6. Engineering Approach
-
-The project follows an iterative, mission-based software engineering process.
-
-Development emphasizes:
-
-- Requirements engineering and specification.
-- Architecture and design documentation.
-- Modular software development.
-- Automated testing and quality assurance.
-- Performance and concurrency evaluation.
-- Fault injection and recovery testing.
-- AI-assisted development with human review.
-- Requirements-to-test traceability.
-
-The implementation and engineering workflow will follow the course's 14-Mission framework.
-
-## 7. Project Status
-
-**Current Stage:** Repository Setup and Requirements Engineering.
-
-The project is being developed incrementally. Architecture, technology choices, implementation details, and testing strategies will be documented and validated throughout the corresponding missions.
-
-## 8. Repository Structure
-
-The repository will contain project documentation, architecture models, implementation code, automated tests, and infrastructure configurations.
-
-The structure will evolve as each mission is completed.
-
-## 9. Project Scope
-
-This project focuses on designing and developing a smart locker reservation and management platform for university environments.
-
-The system combines reservation management, automated resource allocation, access control, and operational monitoring within a unified software solution.
+**Course:** Advanced Software Engineering
+**Development Approach:** Mission-based software engineering / Agentic SE
+**Current Milestone:** Mission 00 — Specify Before You Build
+**Repository Status:** Specification preparation; no implementation is claimed in this milestone.
 
 ---
 
-**Project:** University Locker Reservation & Smart Locker Management System  
-**Course:** Advanced Software Engineering  
-**Development Approach:** Mission-Based Software Engineering
+## 1. Project Overview
+
+The system allows university students to view locker locations, check the number of lockers available for a selected time interval, request a reservation, and access the assigned locker using a registered university NFC student card.
+
+The system—not the student—selects the locker. The assigned locker number is displayed after a reservation is successfully confirmed. The initial service is free of charge and is intended to support year-round reservations, subject to university operating policies and locker availability.
+
+The system also supports authorized university personnel in managing locations, locker records, operational status, and permitted reservation and usage information.
+
+## 2. Core Product Decisions
+
+- Locker reservations are supported throughout the calendar year, subject to university operating policies and capacity.
+- Locker usage is free in the initial version.
+- Students select a reservation duration within policy-defined limits; exact minimum and maximum values remain TBD.
+- Locker numbers are assigned automatically by the system. Students cannot manually choose a locker number.
+- Before assignment, student-facing availability is displayed as a count, not as a list of individual locker numbers.
+- Registered university NFC student cards are the primary access mechanism.
+- QR-based access is excluded from the initial version.
+- The no-show threshold is 30 minutes after the scheduled reservation start time.
+- Reservation expiration does not prove that a locker is empty. Occupied or unknown-occupancy lockers remain unavailable until actual empty-state release is confirmed.
+- The system records early/late release information. The initial version does not automatically charge students or collect financial penalties.
+- A waiting-list mechanism is outside the initial version.
+
+## 3. User Roles
+
+| Role | Main Responsibilities |
+| :--- | :--- |
+| Student | View locations and availability, create and manage own reservations, and access the assigned locker under valid conditions. |
+| University Administrator | Manage university-level configuration, locations, lockers, reservation information, and assigned administrative policies. |
+| Locker Operator | Perform authorized operational tasks related to lockers, maintenance, inspection, and release handling. |
+
+Role permissions are further defined in `docs/specifications/business-rules.md`.
+
+## 4. Mission 00 Documents
+
+Mission 00 defines the problem and expected behavior before implementation. The current specification set is organized as follows:
+
+| Document | Purpose |
+| :--- | :--- |
+| `docs/requirements.md` | Software Requirements Specification: problem, scope, stakeholders, glossary, functional/non-functional requirements, invariants, assumptions, and open questions. |
+| `docs/acceptance-criteria.md` | Gherkin acceptance scenarios for FR-01 through FR-18. |
+| `docs/specifications/openapi.yaml` | Draft OpenAPI 3.1 contract for planned API operations. |
+| `docs/specifications/business-rules.md` | Detailed BR catalogue, reservation state machine, invariants, error codes, and conceptual domain model. |
+| `docs/specifications/quality-attribute-scenarios.md` | Nine six-part quality attribute scenarios linked to NFR-01 through NFR-10. |
+| `docs/specifications/ai-spec-review.md` | AI-assisted specification review, findings, recommendations, and human-evaluation worksheet. |
+| `docs/traceability-matrix.md` | Requirement → business rule → acceptance criteria → API → future design → implementation → test traceability. |
+| `research/research-question.md` | Engineering research question, sub-questions, hypotheses, variables, method, and evaluation criteria. |
+
+## 5. Technology Direction and Course Alignment
+
+The course laboratory landing page identifies the following technology stack: **FastAPI, PostgreSQL, Redis, RabbitMQ, and Kubernetes**. The project must follow the instructor's mission-specific requirements for when and how each component is introduced.
+
+Mission 00 is a specification milestone. Listing the course stack does not mean that these technologies, services, or infrastructure have been implemented in this repository. Detailed architecture and implementation decisions are deferred to their corresponding missions.
+
+**OpenAPI** is used here as an API-contract specification standard; it is not a backend framework and does not replace the required course technology stack.
+
+Course laboratory: https://advseproject.space-z.ai/
+
+## 6. Important Specification Boundaries
+
+- Availability is count-only before a reservation is confirmed; individual locker identifiers are returned only for the system-assigned locker after confirmation.
+- Locker operational status and physical occupancy are separate. A locker may be operational but occupied, or operational with unknown occupancy.
+- An occupied locker must not be reassigned, even if its reservation has expired or been cancelled.
+- The scheduled reservation end timestamp and the actual confirmed release timestamp are separate values.
+- NFC identity exchange, university identity-provider integration, physical hardware, occupancy confirmation, and retrieval-only enforcement details remain open design decisions.
+- Numeric quality targets such as response time, availability, workload capacity, recovery time, usability thresholds, and audit retention remain TBD until agreed.
+
+## 7. Repository Structure
+
+```text
+university-locker-system/
+├── README.md
+├── docs/
+│   ├── requirements.md
+│   ├── acceptance-criteria.md
+│   ├── traceability-matrix.md
+│   └── specifications/
+│       ├── openapi.yaml
+│       ├── business-rules.md
+│       ├── quality-attribute-scenarios.md
+│       └── ai-spec-review.md
+└── research/
+    └── research-question.md
+```
+
+The repository structure will evolve as new course missions introduce architecture, implementation, infrastructure, and test artifacts.
+
+## 8. Project Status
+
+**Mission 00:** Specification documents prepared for project-owner review and commit.
+**Architecture:** Planned for a later mission.
+**Implementation:** Not started in this specification milestone.
+**Automated test execution:** Planned; acceptance scenarios are documented but not yet executed.
+**Human approval:** Pending project-owner review.
+
+No API endpoint, database schema, deployment environment, hardware integration, or automated test is claimed as implemented by this README.
+
+## 9. Development Approach
+
+The project follows the course's mission-based workflow. Requirements and business rules are established before architecture and implementation. As later missions progress, changes must be reflected in the requirements, acceptance criteria, API contract, quality scenarios, traceability matrix, and research evidence where applicable.
+
+AI assistance may be used for drafting, analysis, and review. The project owner remains responsible for decisions, validation, and approval. AI-generated content is not treated as independent verification.
+
+---
+
+**Project:** University Locker Reservation and Smart Locker Management System
+**Course:** Advanced Software Engineering
+**Milestone:** Mission 00 — Specify Before You Build

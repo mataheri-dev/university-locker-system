@@ -1,0 +1,926 @@
+openapi: 3.1.0
+info:
+  title: University Locker Reservation and Smart Locker Management System API
+  version: 0.2.0
+  summary: Mission 00 API contract for university locker reservations and management.
+  description: |
+    Draft API contract for the University Locker Reservation and Smart Locker
+    Management System.
+
+    All operations in this document are planned contract operations. They are
+    not evidence of implemented endpoints. Identity-provider integration,
+    NFC credential exchange, physical locker hardware, and the trusted method
+    for confirming that a locker is empty remain subject to later design.
+
+    Student availability is returned as a count. Individual locker numbers are
+    not exposed for student selection before a reservation is confirmed.
+    Reservation expiration is distinct from actual physical locker release.
+  contact:
+    name: Project Owner
+servers:
+  - url: https://api.example.invalid
+    description: Placeholder server URL; replace when a deployment environment is defined.
+security:
+  - bearerAuth: []
+tags:
+  - name: Locations
+    description: Student-facing university locker locations and availability.
+  - name: Reservations
+    description: Reservation requests, history, cancellation, and release confirmation.
+  - name: Locker Access
+    description: NFC-based access decisions and associated event recording.
+  - name: Administration
+    description: Role-restricted management and reporting operations.
+x-internal-processes:
+  - id: reservation-lifecycle-processing
+    requirements: [FR-16]
+    status: planned
+    description: |
+      Identifies reservation expiration and no-show conditions. No public API
+      endpoint is defined for this scheduled/system process in Mission 00.
+paths:
+  /locations:
+    get:
+      tags: [Locations]
+      operationId: listLocations
+      summary: List student-accessible locker locations
+      description: Returns active locations available for student use.
+      x-status: planned
+      x-requirements: [FR-02]
+      x-roles: [Student]
+      responses:
+        '200':
+          description: Locations successfully retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LocationSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /locations/{locationId}/availability:
+    get:
+      tags: [Locations]
+      operationId: getLocationAvailability
+      summary: Get the available locker count for a location and interval
+      description: |
+        Returns only the number of eligible lockers for the requested interval.
+        It does not disclose locker identifiers or locker numbers for student
+        selection. Occupied, unknown-occupancy, inactive, maintenance, and
+        conflictingly reserved lockers are excluded from the count.
+      x-status: planned
+      x-requirements: [FR-03]
+      x-roles: [Student]
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: startAt
+          in: query
+          required: true
+          description: Requested reservation start timestamp.
+          schema:
+            type: string
+            format: date-time
+        - name: duration
+          in: query
+          required: true
+          description: Requested reservation duration in ISO 8601 duration format. Configured policy limits apply.
+          schema:
+            type: string
+            examples: [PT2H]
+      responses:
+        '200':
+          description: Availability count successfully calculated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservations:
+    post:
+      tags: [Reservations]
+      operationId: createReservation
+      summary: Request a reservation and automatically assign a locker
+      description: |
+        The student supplies a location, start timestamp, and desired duration.
+        The request intentionally contains no locker identifier or locker
+        number: assignment is performed by the system. The assigned locker
+        number is returned only after successful confirmation.
+      x-status: planned
+      x-requirements: [FR-04, FR-05, FR-06, FR-07]
+      x-roles: [Student]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        '201':
+          description: Reservation confirmed and a locker automatically assigned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: No eligible locker remains or a conflicting reservation request was detected.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Reservation interval or duration violates the configured policy.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      tags: [Reservations]
+      operationId: listOwnReservations
+      summary: List the authenticated student's reservations
+      description: Returns only reservations owned by the authenticated student.
+      x-status: planned
+      x-requirements: [FR-08]
+      x-roles: [Student]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReservationStatus'
+      responses:
+        '200':
+          description: The student's reservations were retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservations/{reservationId}:
+    get:
+      tags: [Reservations]
+      operationId: getReservation
+      summary: Get one reservation
+      description: A student may retrieve only their own reservation; authorized administrative access is subject to role permissions.
+      x-status: planned
+      x-requirements: [FR-08]
+      x-roles: [Student, University Administrator, Locker Operator]
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Reservation successfully retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservations/{reservationId}/cancellation:
+    post:
+      tags: [Reservations]
+      operationId: requestReservationCancellation
+      summary: Request cancellation of a reservation
+      description: |
+        The authenticated student may request cancellation only for their own
+        reservation. Acceptance is governed by the university cancellation
+        policy, which remains to be finalized. Cancellation by itself must not
+        make an occupied or not-confirmed-empty locker available for reassignment.
+      x-status: planned
+      x-requirements: [FR-09]
+      x-roles: [Student]
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: Cancellation accepted under the configured policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Cancellation is not permitted under the configured policy or current reservation state.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /locker-access/authorize:
+    post:
+      tags: [Locker Access]
+      operationId: authorizeLockerAccess
+      summary: Evaluate an NFC locker-access request
+      description: |
+        Accepts an opaque NFC credential proof from a trusted access reader and
+        evaluates the student's identity, reservation ownership, reservation
+        state, permitted access period, and locker conditions. The exact
+        credential-exchange protocol and hardware integration are provisional
+        and must be defined in a later design mission. Raw NFC secrets must not
+        be written to ordinary logs.
+
+        Both granted and denied decisions create an AccessEvent as part of this
+        operation, satisfying FR-12; no separate public event-ingestion endpoint
+        is exposed in this Mission 00 contract.
+      x-status: planned
+      x-requirements: [FR-10, FR-11, FR-12]
+      x-roles: [Trusted Locker Access Device]
+      security:
+        - deviceBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockerAccessRequest'
+      responses:
+        '200':
+          description: Access decision evaluated and recorded. A denied decision is returned as an outcome, not as a transport failure.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockerAccessDecision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /reservations/{reservationId}/release-confirmation:
+    post:
+      tags: [Reservations]
+      operationId: confirmLockerRelease
+      summary: Record trusted confirmation that a reservation's locker is empty and released
+      description: |
+        Records the actual release only after a trusted source confirms that the
+        assigned locker is empty. The server records the event timestamp; the
+        caller must not provide or override the actual release timestamp.
+        Confirmation-source options below are provisional examples, not a final
+        hardware or operating-procedure decision. If the empty state is false or
+        cannot be trusted, the locker remains unavailable.
+      x-status: planned
+      x-requirements: [FR-17]
+      x-roles: [Trusted Locker Access Device, Locker Operator]
+      security:
+        - deviceBearerAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseConfirmationRequest'
+      responses:
+        '200':
+          description: Release confirmation accepted and actual release timestamp recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseConfirmationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The locker has not been confirmed empty and released.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/lockers:
+    post:
+      tags: [Administration]
+      operationId: createLocker
+      summary: Register a locker
+      x-status: planned
+      x-requirements: [FR-13]
+      x-roles: [University Administrator]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLockerRequest'
+      responses:
+        '201':
+          description: Locker registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockerAdminView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/lockers/{lockerId}:
+    patch:
+      tags: [Administration]
+      operationId: updateLocker
+      summary: Update locker information or operational status
+      description: Updating operational status never overrides occupancy protection or the requirement for confirmed empty-state release.
+      x-status: planned
+      x-requirements: [FR-13, FR-15]
+      x-roles: [University Administrator, Locker Operator]
+      parameters:
+        - name: lockerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/UpdateLockerRequest'
+      responses:
+        '200':
+          description: Locker information updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockerAdminView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Update conflicts with current reservation or occupancy constraints.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/locations:
+    post:
+      tags: [Administration]
+      operationId: createLocation
+      summary: Register a university locker location
+      x-status: planned
+      x-requirements: [FR-14]
+      x-roles: [University Administrator]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationWriteRequest'
+      responses:
+        '201':
+          description: Location registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/locations/{locationId}:
+    patch:
+      tags: [Administration]
+      operationId: updateLocation
+      summary: Update a university locker location
+      x-status: planned
+      x-requirements: [FR-14]
+      x-roles: [University Administrator]
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/LocationWriteRequest'
+      responses:
+        '200':
+          description: Location updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LocationSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/reports/usage:
+    get:
+      tags: [Administration]
+      operationId: getUsageReport
+      summary: Retrieve permitted reservation and usage information
+      x-status: planned
+      x-requirements: [FR-18]
+      x-roles: [University Administrator, Locker Operator]
+      parameters:
+        - name: locationId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Usage information retrieved within the caller's permissions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Authenticated application-user context. The university identity-provider
+        integration and token-issuance flow remain to be selected.
+    deviceBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+      description: |
+        Trusted locker-device/access-reader credential. Device provisioning,
+        key management, and transport security are deferred to the relevant
+        design and hardware-integration mission.
+  schemas:
+    LocationSummary:
+      type: object
+      additionalProperties: false
+      required: [locationId, name, address, status]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    AvailabilityResponse:
+      type: object
+      additionalProperties: false
+      required: [locationId, startAt, endAt, availableLockerCount]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+        availableLockerCount:
+          type: integer
+          minimum: 0
+          description: Count only; individual available locker identifiers are not returned.
+
+    CreateReservationRequest:
+      type: object
+      additionalProperties: false
+      required: [locationId, startAt, duration]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        startAt:
+          type: string
+          format: date-time
+        duration:
+          type: string
+          examples: [PT2H]
+          description: |
+            Requested duration in ISO 8601 duration format. The system validates
+            it against configured minimum and maximum reservation limits.
+        note:
+          type: string
+          maxLength: 500
+      # No lockerId or lockerNumber field is intentionally defined here.
+
+    ReservationStatus:
+      type: string
+      enum: [CONFIRMED, ACTIVE, EXPIRED, COMPLETED, CANCELLED, NO_SHOW]
+
+    Reservation:
+      type: object
+      additionalProperties: false
+      required: [reservationId, studentId, locationId, startAt, endAt, status, assignedLocker]
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        startAt:
+          type: string
+          format: date-time
+        endAt:
+          type: string
+          format: date-time
+          description: Scheduled reservation end time; not the same as actual locker-release time.
+        actualReleaseAt:
+          type: [string, 'null']
+          format: date-time
+          description: Set only when actual empty-state release has been confirmed.
+        lateDurationMinutes:
+          type: [integer, 'null']
+          minimum: 0
+          description: Delay between scheduled end and actual release when the return is late.
+        status:
+          $ref: '#/components/schemas/ReservationStatus'
+        assignedLocker:
+          $ref: '#/components/schemas/AssignedLocker'
+
+    AssignedLocker:
+      type: object
+      additionalProperties: false
+      required: [lockerId, lockerNumber]
+      properties:
+        lockerId:
+          type: string
+          format: uuid
+        lockerNumber:
+          type: string
+          description: Displayed to the student after successful automatic assignment.
+
+    LockerAccessRequest:
+      type: object
+      additionalProperties: false
+      required: [lockerId, studentCardToken]
+      properties:
+        lockerId:
+          type: string
+          format: uuid
+        studentCardToken:
+          type: string
+          writeOnly: true
+          description: |
+            Opaque credential proof supplied by a trusted NFC reader. Exact
+            representation and exchange protocol are provisional. This field
+            must not be copied into ordinary logs or error messages.
+
+    LockerAccessDecision:
+      type: object
+      additionalProperties: false
+      required: [eventId, decision, eventAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum: [GRANTED, DENIED]
+        reasonCode:
+          type: [string, 'null']
+          description: Business decision code when access is denied.
+        eventAt:
+          type: string
+          format: date-time
+          description: Server-recorded access-decision event timestamp.
+
+    ReleaseConfirmationRequest:
+      type: object
+      additionalProperties: false
+      required: [emptyState, confirmationSource]
+      properties:
+        emptyState:
+          type: string
+          enum: [CONFIRMED_EMPTY]
+          description: The request must assert confirmed empty state; an unverified release request is not sufficient.
+        confirmationSource:
+          type: string
+          enum: [HARDWARE_SIGNAL, AUTHORIZED_OPERATOR, SIMULATED_PROTOTYPE]
+          description: |
+            Provisional examples of trusted confirmation sources. The final
+            source types and verification process remain subject to design.
+
+    ReleaseConfirmationResponse:
+      type: object
+      additionalProperties: false
+      required: [reservationId, lockerId, actualReleaseAt, reservationStatus]
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        lockerId:
+          type: string
+          format: uuid
+        actualReleaseAt:
+          type: string
+          format: date-time
+          description: Timestamp assigned by the trusted server-side release process.
+        reservationStatus:
+          $ref: '#/components/schemas/ReservationStatus'
+
+    CreateLockerRequest:
+      type: object
+      additionalProperties: false
+      required: [locationId, lockerNumber]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        lockerNumber:
+          type: string
+        operationalStatus:
+          $ref: '#/components/schemas/LockerOperationalStatus'
+
+    UpdateLockerRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        lockerNumber:
+          type: string
+        operationalStatus:
+          $ref: '#/components/schemas/LockerOperationalStatus'
+
+    LockerOperationalStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE, MAINTENANCE]
+      description: Operational eligibility; distinct from physical occupancy.
+
+    LockerOccupancyStatus:
+      type: string
+      enum: [EMPTY, OCCUPIED, UNKNOWN]
+      description: Physical occupancy state; UNKNOWN must not be treated as EMPTY.
+
+    LockerAdminView:
+      type: object
+      additionalProperties: false
+      required: [lockerId, locationId, lockerNumber, operationalStatus, occupancyStatus]
+      properties:
+        lockerId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        lockerNumber:
+          type: string
+        operationalStatus:
+          $ref: '#/components/schemas/LockerOperationalStatus'
+        occupancyStatus:
+          $ref: '#/components/schemas/LockerOccupancyStatus'
+
+    LocationWriteRequest:
+      type: object
+      additionalProperties: false
+      required: [name, address]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE]
+
+    UsageReport:
+      type: object
+      additionalProperties: false
+      required: [generatedAt, reservationCount]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        reservationCount:
+          type: integer
+          minimum: 0
+        completedCount:
+          type: integer
+          minimum: 0
+        noShowCount:
+          type: integer
+          minimum: 0
+        lateReturnCount:
+          type: integer
+          minimum: 0
+        totalLateDurationMinutes:
+          type: integer
+          minimum: 0
+          description: Aggregate delay duration; no financial penalty or payment data is implied.
+
+    Problem:
+      type: object
+      description: Problem Details object following RFC 9457.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+      additionalProperties: true
+
+    ErrorCode:
+      type: string
+      enum:
+        - INVALID_RESERVATION_INTERVAL
+        - RESERVATION_DURATION_OUT_OF_POLICY
+        - NO_LOCKER_AVAILABLE
+        - RESERVATION_CONFLICT
+        - LOCKER_UNAVAILABLE
+        - ACCESS_DENIED
+        - RESERVATION_NOT_CANCELLABLE
+        - LOCKER_NOT_CONFIRMED_EMPTY
+        - FORBIDDEN
+        - NOT_FOUND
+
+  responses:
+    BadRequest:
+      description: The request is malformed or contains invalid parameters.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Authentication is missing or invalid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: The authenticated actor does not have permission for the operation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: The requested resource does not exist or is not visible to the caller.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
