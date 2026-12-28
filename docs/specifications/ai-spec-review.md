@@ -3,7 +3,7 @@
 **Project:** University Locker Reservation and Smart Locker Management System  
 **Document:** AI-Assisted Specification Review  
 **Version:** 0.3<br>
-**Status:** Mission 00 revision for owner review<br>
+**Status:** Mission 00 revision for team review<br>
 **Last Updated:** 2026-12-28
 
 ---
@@ -12,7 +12,7 @@
 
 This document records the AI-assisted review activity for the Mission 00 requirements and specification artifacts. It documents the input framing, the principal risks and ambiguities identified during review, the recommendations, how the current specification addresses them, and a worksheet for human evaluation.
 
-AI output is treated as review assistance, not as authoritative approval. Project decisions must be confirmed by the project owner and must remain traceable across the requirements, business rules, acceptance criteria, API contract, quality attribute scenarios, and research plan.
+AI output is treated as review assistance, not as authoritative approval. Project decisions must be confirmed by the project team and must remain traceable across the requirements, business rules, acceptance criteria, API contract, quality attribute scenarios, and research plan.
 
 ## 2. Review Scope and Inputs
 
@@ -51,7 +51,7 @@ The specification review used the following checks:
 
 ### Finding F-01 — Resolved Policy Decisions Must Not Remain Listed as Open Questions
 
-**Issue:** Earlier drafts treated the no-show evaluation period and QR fallback as unresolved, although the project owner had already decided that the no-show period is 30 minutes of usable time from reservation start and QR-based access is excluded from the initial version.
+**Issue:** Earlier drafts treated the no-show evaluation period and QR fallback as unresolved, although the project team had already decided that the no-show period is 30 minutes of usable time from reservation start and QR-based access is excluded from the initial version.
 
 **Risk:** Keeping resolved decisions in open-question lists can cause contradictory requirements, acceptance criteria, and API behavior.
 
@@ -59,7 +59,7 @@ The specification review used the following checks:
 
 **Current specification response:** Applied in `../requirements.md` Sections 4, 10, and 14; `business-rules.md` BR-21 and BR-22; `../acceptance-criteria.md` Feature 11 and Section 5; and `../traceability-matrix.md`.
 
-**Review status:** Decision recorded in the project specification; final document approval remains with the project owner.
+**Review status:** Decision recorded in the project specification; final document approval remains with the project team.
 
 ### Finding F-02 — Quality Attribute Targets Are Not Yet Quantified
 
@@ -126,7 +126,7 @@ The specification review used the following checks:
 
 ## 7. Human Evaluation Worksheet
 
-The project owner should evaluate each finding and record a decision. A status of Pending means that AI assistance has not independently approved the finding or the resulting specification.
+The project team should evaluate each finding and record a decision. A status of Pending means that AI assistance has not independently approved the finding or the resulting specification.
 
 | Finding | Human Evaluation Question | Suggested Evidence | Human Decision | Reviewer Notes |
 | :--- | :--- | :--- | :--- | :--- |
@@ -136,21 +136,22 @@ The project owner should evaluate each finding and record a decision. A status o
 | F-04 | Does the specification correctly protect occupied lockers after reservation expiration and require confirmed release? | BR-10/14/17–20/28, AC Features 6/10, QAS-03. | Pending hardware/process validation | Pending |
 | F-05 | Are identity, NFC, hardware, occupancy sensing, and architecture decisions appropriately deferred? | SRS open questions, OpenAPI provisional descriptions, course mission plan. | Planned for later development stages | Pending |
 
-### 7.1 Owner decisions in the Mission 00 review
+### 7.1 Project Team Decisions
 
-The project owner explicitly selected the following alternatives during the review conversation. These decisions are separate from sign-off on the full specification and from experimental evidence.
+The project team agreed on the following decisions for Mission 00. These decisions are separate from sign-off on the full specification and from experimental evidence.
 
-| Review topic | Owner selection | Specification evidence |
+| Review topic | Team decision | Specification evidence |
 | :--- | :--- | :--- |
 | Prior occupant blocks handover | Reassign within the same location or cancel unavailable service without student fault. | BR-30, BR-31, US-13 |
 | Grant versus unlock | Require actual confirmation, record incidents and handle failure automatically when safe. | BR-32, BR-33, US-07 |
-| Duration policy | Initial 60–1,440 minutes in 30-minute steps, configurable bounds and 30 usable minutes for first use. | BR-03, BR-21, BR-34, US-14 |
-| Lifecycle | Seven states, remaining allowance after recovery, and no adverse attribution of technical delay. | BR-34, BR-40, business rules Section 9 |
+| Duration policy | Students select 60–1,440 minutes (24 hours maximum) in 30-minute steps. Administrators may adjust future bounds within that range. | FR-04, FR-20, BR-03, US-03, US-14 |
+| Booking horizon | Starts are permitted from now through seven days ahead, inclusive. | FR-19, BR-36, AC-03-04 |
+| Lifecycle | Seven states, 30 usable minutes for first use, remaining allowance after recovery, and no adverse attribution of technical delay. | BR-21, BR-34, BR-40, business rules Section 9 |
 | Traceability | Add scenario IDs, direct and reverse rule links and invariant coverage. | Traceability matrix Sections 4–7 |
 
 ### 7.2 Additional review findings
 
-The reviewer found that rejecting every request could satisfy a weak contention test, that aggregate counts could not explain individual incidents, and that unknown occupancy lacked a safe retrieval path. AC-04-03, AC-12-04 and AC-06-06 specify the proposed outcomes. The owner reported instructor approval of the research topic. The seven-day horizon, cancellation cutoff, overlapping-student policy, card recovery, reporting scope and supervised retrieval remain subject to final review.
+The reviewer found that rejecting every request could satisfy a weak contention test, that aggregate counts could not explain individual incidents, and that unknown occupancy lacked a safe retrieval path. AC-04-03, AC-12-04 and AC-06-06 specify the proposed outcomes. The instructor approved the research topic. The cancellation cutoff, overlapping-student policy, card recovery, reporting scope and supervised retrieval remain subject to final review.
 
 ### 7.3 Proposed repeat of the AI exercise
 
@@ -178,11 +179,11 @@ The [course exercise](https://advseproject.space-z.ai/#9) calls for an ambiguous
 | :--- | :--- | :--- | :--- |
 | 0.1 | 2026-12-27 | Initial AI-assisted specification review draft. | Superseded draft |
 | 0.2 | 2026-12-28 | Consolidated findings, aligned cross-document decisions and identifiers, documented deferred decisions, and added human-evaluation worksheet. | Mission 00 Draft |
-| 0.3 | 2026-12-28 | Recorded five owner decisions, a repeatable exercise brief and remaining evidence gaps. | Pending final review |
+| 0.3 | 2026-12-28 | Recorded project team decisions, a repeatable exercise brief and remaining evidence gaps. | Pending final review |
 
-**AI Assistance:** AI was used to identify ambiguity, gaps, consistency defects, and possible improvements. AI recommendations were checked against project-owner decisions and the current Mission 00 specification. AI output is not treated as approval.
+**AI Assistance:** AI was used to identify ambiguity, gaps, consistency defects, and possible improvements. AI recommendations were checked against project team decisions and the current Mission 00 specification. AI output is not treated as approval.
 
-**Human Review Status:** Pending project-owner approval.  
-**Reviewer:** Project Owner  
+**Human Review Status:** Pending final team review.<br>
+**Reviewer:** Project Team<br>
 **Review Date:** Pending  
 **Review Notes:** Pending human evaluation.

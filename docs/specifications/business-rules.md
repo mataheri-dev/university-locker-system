@@ -26,7 +26,9 @@ Locker reservation and usage must be free of charge in the initial version. The 
 
 ### BR-03 — Student-Selected Duration
 
-Students must be able to select their desired reservation duration within the minimum and maximum limits configured under the university's reservation policy. The initial inclusive limits are 60 and 1,440 minutes. Durations must be multiples of 30 minutes. Only a University Administrator may change bounds. Both must be multiples of 30, the minimum must exceed 30 and the maximum must equal or exceed the minimum. Reject invalid or missing configuration. Record the effective policy version on confirmation and preserve existing bookings.
+Students select multiples of 30 minutes. The system policy allows 60 to 1,440 minutes (24 hours), inclusive. The full range applies at initialization. Only a University Administrator may adjust the active bounds for future bookings. Both bounds must be multiples of 30 within that range, with the minimum at or below the maximum. The step and seven-day booking horizon are fixed.
+
+Reject invalid updates and retain the current policy version. If the stored policy is incomplete or invalid, return RESERVATION_POLICY_UNAVAILABLE for availability and new booking requests. Do not substitute defaults, create a reservation or assign a locker. Record the effective policy version on confirmation and preserve existing bookings.
 
 ### BR-04 — Automatic Locker Assignment
 
@@ -277,8 +279,8 @@ The following error identifiers are proposed business/API contract codes for Mis
 
 | Error Code | Meaning | Typical Condition |
 | :--- | :--- | :--- |
-| `INVALID_RESERVATION_INTERVAL` | The requested start/end interval is invalid. | End time is not after start time or required interval fields are invalid. |
-| `RESERVATION_DURATION_OUT_OF_POLICY` | The requested duration violates configured duration limits. | Requested duration is below the minimum or above the maximum policy limit. |
+| `INVALID_RESERVATION_INTERVAL` | The requested start/end interval is invalid. | Start outside the inclusive seven-day window or interval outside location hours (422). |
+| `RESERVATION_DURATION_OUT_OF_POLICY` | The requested duration violates configured duration limits. | Duration outside the active bounds or not a multiple of 30 minutes (422). |
 | `NO_LOCKER_AVAILABLE` | No eligible locker is available for the requested interval. | Capacity is exhausted or all lockers are operationally/physically ineligible. |
 | `RESERVATION_CONFLICT` | The request conflicts with an existing assignment. | Another request has already confirmed the last eligible locker. |
 | `LOCKER_UNAVAILABLE` | The locker cannot be assigned or accessed in the requested context. | Locker is inactive, under maintenance, occupied, or otherwise ineligible. |
@@ -290,14 +292,14 @@ The following error identifiers are proposed business/API contract codes for Mis
 | `INVALID_REQUEST` | Input is malformed or contains forbidden fields. | Manual locker selection or invalid policy bounds (400). |
 | `UNAUTHENTICATED` | Missing or invalid authentication. | Missing bearer token (401). |
 | `INTERNAL_ERROR` | Processing failed unexpectedly. | Internal service failure (500). |
-| `RESERVATION_POLICY_UNAVAILABLE` | Active limits are missing or invalid. | Service cannot validate a request (500). |
+| `RESERVATION_POLICY_UNAVAILABLE` | Active policy configuration is incomplete or invalid. | Service cannot validate a request (500). |
 | `STUDENT_RESERVATION_CONFLICT` | The student already holds an overlapping booking. | Conflicting request across sites (409). |
 | `RETRY_KEY_CONFLICT` | Retry key reused with changed input. | Conflicting replay (409). |
 | `DEVICE_REPORT_CONFLICT` | Stale or inconsistent result. | Device reports another assignment (409). |
 
 ## 12. Open Business Rules and Deferred Decisions
 
-Duration bounds, the initial attendance allowance, replacement behavior and lifecycle states are recorded above. The proposed seven-day window, student concurrency policy, cancellation cutoff, operator supervision and credential recovery procedures await final review. Identity integration, production hardware, trusted clock tolerance, device reporting deadlines, campus schedules and retention policy remain open. See Section 14 of the SRS.
+Duration bounds, the seven-day booking horizon, the attendance allowance, replacement behavior and lifecycle states are settled. The student concurrency policy, cancellation cutoff, operator supervision and credential recovery procedures await final review. Identity integration, production hardware, trusted clock tolerance, device reporting deadlines, campus schedules and retention policy remain open. See Section 14 of the SRS.
 
 ## 13. Domain Model (Conceptual)
 
@@ -347,7 +349,7 @@ A locker can be `ACTIVE` and `OCCUPIED`; it is not assignable in that state. A l
 | 0.2 | 2026-12-28 | Added operational eligibility, access-event recording, confirmed-empty release, cancellation abstraction, state machine, invariants, error codes, and conceptual domain model; clarified no-show release protection. | Mission 00 Draft |
 | 0.3 | 2026-12-28 | Added BR-30 through BR-40, service recovery, timing boundaries, audit scope and seven reservation states. | Pending final review |
 
-**AI Assistance:** AI assistance was used to structure and cross-check the rules. Project-owner decisions are recorded as resolved where stated; remaining policy and hardware decisions are explicitly open.
+**AI Assistance:** AI assistance was used to structure and cross-check the rules. Project team decisions are recorded as resolved where stated; remaining policy and hardware decisions are explicitly open.
 
 **Human Review Status:** Pending project-owner approval.  
 **Reviewer:** Project Owner  

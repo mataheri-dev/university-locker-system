@@ -15,10 +15,11 @@ info:
     Student availability is returned as a count. Individual locker numbers are
     not exposed for student selection before a reservation is confirmed.
     Reservation expiration is distinct from actual physical locker release.
-    Times use offsets and intervals are half-open. Student requests have a
-    seven-day booking horizon and must respect campus hours, including holidays.
-    Initial durations are 60 to 1440 minutes inclusive in 30-minute increments.
-    Only administrators can change bounds for future confirmations.
+    Times use offsets and intervals are half-open. Start times range from now
+    through seven days ahead, inclusive. The full interval must respect campus
+    hours, including holidays. Students select 60 to 1440 minutes (24 hours)
+    in 30-minute steps. Only University Administrators may adjust the active
+    bounds within that range for future bookings. The step and horizon are fixed.
     Access is subject to both role and location scope. Redact raw credentials.
     BC-01 excludes fees. Repeated commands must not duplicate business effects.
   contact:
@@ -134,8 +135,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/InvalidReservationInterval'
         '500':
-          $ref: '#/components/responses/InternalServerError'
+          $ref: '#/components/responses/PolicyReadError'
 
   /reservations:
     post:
@@ -185,13 +188,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '422':
-          description: INVALID_RESERVATION_INTERVAL or RESERVATION_DURATION_OUT_OF_POLICY.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
+          $ref: '#/components/responses/InvalidReservationInterval'
         '500':
-          $ref: '#/components/responses/InternalServerError'
+          $ref: '#/components/responses/PolicyReadError'
 
     get:
       tags: [Reservations]
@@ -677,14 +676,15 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '500':
-          $ref: '#/components/responses/InternalServerError'
+          $ref: '#/components/responses/PolicyReadError'
 
     put:
       tags: [Administration]
       operationId: updateReservationPolicy
       summary: Set prospective reservation bounds
       description: |
-        Validate both bounds and their order. Reject inverted bounds.
+        Validate both bounds and their order. Reject invalid updates with 400
+        INVALID_REQUEST and keep the current version.
         Save a new version, audit the change and preserve existing bookings.
       x-status: planned
       x-requirements: [FR-20]
@@ -1128,6 +1128,7 @@ components:
     DurationBound:
       type: integer
       minimum: 60
+      maximum: 1440
       multipleOf: 30
       description: Whole minutes. Maximum must be at least minimum.
 
@@ -1250,6 +1251,25 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    InvalidReservationInterval:
+      description: |
+        INVALID_RESERVATION_INTERVAL for a start outside the seven-day window
+        or a schedule violation. RESERVATION_DURATION_OUT_OF_POLICY for a
+        duration outside the active bounds or not divisible by 30 minutes.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PolicyReadError:
+      description: |
+        RESERVATION_POLICY_UNAVAILABLE for incomplete or invalid active configuration.
+        Do not use fallback bounds, create a booking or assign a locker.
+        Other unexpected failures return INTERNAL_ERROR.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example: {status: 500, code: RESERVATION_POLICY_UNAVAILABLE}
     InternalServerError:
       description: An unexpected server error occurred.
       content:

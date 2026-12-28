@@ -125,7 +125,7 @@ Feature: Reservation Duration
 
   @AC-03-01
   Scenario Outline: Accept durations within the initial policy
-    Given the initial bounds and an eligible locker
+    Given the full policy range of 60 to 1440 minutes in 30-minute steps and an eligible locker
     When a student requests <minutes> minutes
     Then the scheduled end is <minutes> minutes after the start
 
@@ -137,7 +137,7 @@ Feature: Reservation Duration
 
   @AC-03-02
   Scenario Outline: Reject invalid durations under the initial policy
-    Given the initial duration policy
+    Given the full policy range of 60 to 1440 minutes in 30-minute steps
     When a student requests <minutes> minutes
     Then the system rejects the request with RESERVATION_DURATION_OUT_OF_POLICY
 
@@ -149,11 +149,18 @@ Feature: Reservation Duration
       | 1470 |
 
   @AC-03-03
-  Scenario: Reservation duration limits have not been configured
-    Given the reservation-duration policy is not configured
-    When a student submits a reservation request
-    Then the system does not silently assume an arbitrary minimum or maximum duration
-    And the request fails with RESERVATION_POLICY_UNAVAILABLE
+  Scenario Outline: Incomplete or invalid active policy blocks new bookings
+    Given the stored reservation policy <defect>
+    When a student submits an otherwise valid 90-minute reservation request
+    Then the system returns HTTP 500 with RESERVATION_POLICY_UNAVAILABLE
+    And it does not apply fallback limits, create a reservation or assign a locker
+    And existing reservations remain unchanged
+
+    Examples:
+      | defect |
+      | lacks a maximum duration |
+      | has a minimum of 120 minutes and a maximum of 90 minutes |
+      | specifies a 15-minute step |
 
   @AC-03-04
   Scenario Outline: The seven-day horizon is inclusive
@@ -719,6 +726,7 @@ Feature: Reservation Policy Management
       | 120 | 90 |
       | 75 | 1440 |
       | 60 | 1450 |
+      | 60 | 1470 |
 
   @AC-14-03
   Scenario: Policy management is restricted
@@ -769,7 +777,7 @@ These conditions are acceptance expectations for implementation and testing. The
 
 ## 5. Scope for review
 
-Use the defaults and review policies in requirements.md Section 14. Production devices, evidence timing tolerance, identity integration, operating schedules and numeric quality targets await confirmation. A simulator can supply trusted events in a controlled prototype only.
+Apply FR-04, FR-19 and FR-20 in the [requirements](requirements.md) and review the remaining proposals in Section 14. Production devices, evidence timing tolerance, identity integration, operating schedules and numeric quality targets await confirmation. A simulator can supply trusted events in a controlled prototype only.
 
 ## 6. Traceability
 

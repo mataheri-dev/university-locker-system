@@ -136,7 +136,7 @@ The word **shall** indicates a required system capability within the defined sco
 | FR-01 | The system shall allow a student with a valid university identity to access the reservation platform through the configured authentication process. |
 | FR-02 | The system shall display active university locker locations available to students. |
 | FR-03 | The system shall display the number of lockers available for a selected location and requested time interval. It shall not expose individual available locker numbers for student selection before a reservation is confirmed. |
-| FR-04 | The system shall accept durations from 60 through 1,440 minutes initially, in 30-minute steps. Only the bounds are configurable. |
+| FR-04 | The system shall accept multiples of 30 minutes from 60 through 1,440 minutes (24 hours), subject to the active bounds. Incomplete or invalid configuration shall block new reservations with RESERVATION_POLICY_UNAVAILABLE. |
 | FR-05 | The system shall automatically assign an eligible locker to a valid reservation request and return the assigned locker information after confirmation. |
 | FR-06 | The system shall reject creation requests containing a student-selected locker identifier or number. |
 | FR-07 | The system shall prevent conflicting or overlapping confirmed assignments for the same locker, including concurrent requests and replacement attempts. It shall prevent overlapping bookings per student and duplicate effects on retries. |
@@ -151,8 +151,8 @@ The word **shall** indicates a required system capability within the defined sco
 | FR-16 | The system shall detect expiry and record a single no-show cancellation only after the 30-minute usable allowance has elapsed without a verified unlock or outstanding technical exception. |
 | FR-17 | The system shall record the scheduled reservation end time and actual locker-release time separately, confirm actual release before making a locker available again, classify early, on-time and late returns, and record technical delay independently of student responsibility. |
 | FR-18 | The system shall provide authorized personnel with reservation and usage information permitted by their assigned roles. |
-| FR-19 | The system shall support year-round reservations, including academic breaks, on dates and during hours allowed for the selected location. |
-| FR-20 | The system shall allow a University Administrator to read and update valid duration bounds for subsequent bookings and preserve the policy version used to confirm each reservation. |
+| FR-19 | The system shall support year-round reservations, including academic breaks, for intervals allowed by the selected location. Start times shall be between now and seven days ahead, inclusive. |
+| FR-20 | The system shall allow a University Administrator to read and adjust the bounds within 60–1,440 minutes in 30-minute steps for subsequent bookings and preserve the policy version used to confirm each reservation. |
 | FR-21 | The system shall correlate an access decision with the trusted physical unlock result, track service interruptions and preserve remaining first-use time without extending the booking. |
 | FR-22 | The system shall recheck handover, assign and communicate a safe replacement at the same location for the entire remaining interval, or cancel unavailable service without student fault. |
 | FR-23 | The system shall allow authorized staff to retrieve scoped event details separately from usage aggregates and record sensitive reads. |
@@ -231,11 +231,11 @@ The following assumptions are used for Mission 00 and must be validated during s
 
 ## 14. Policy decisions and remaining dependencies
 
-The owner selected automatic replacement, physical unlock confirmation with incident handling, configurable duration limits, seven lifecycle states with a paused allowance, and scenario-level tracing. Sections 2–9 of [Business Rules](specifications/business-rules.md) provide the detailed behavior.
+The project team selected automatic replacement, physical unlock confirmation with incident handling, duration limits under FR-04 and FR-20, a seven-day booking horizon, seven lifecycle states with a paused allowance, and scenario-level tracing. Sections 2–9 of [Business Rules](specifications/business-rules.md) provide the detailed behavior.
 
 The following review proposals are included for validation in this revision. Final document approval is pending.
 
-- Use half-open intervals. Begin no earlier than the current time and no more than seven days ahead. Allow at most one overlapping booking per student across all locations. An earlier confirmed return frees the unused interval subject to occupancy checks.
+- Use half-open intervals. Prevent overlapping bookings for the same student across all locations. An earlier confirmed return frees the unused interval subject to occupancy checks.
 - Allow voluntary cancellation before start only. No direct extension or automatic suspension for repeated late returns or missed reservations.
 - Verify a lost or replaced card through the university identity process. Require authorized inspection when occupancy is uncertain and supervised retrieval after expiry. Only trusted operator confirmation or controlled simulation is assumed for prototype release.
 - Availability requires a permitted location, eligible locker, confirmed emptiness and a conflict-free interval. A count is informational. Check the actual handover again at the start and before first access.
@@ -267,7 +267,7 @@ The following review proposals are included for validation in this revision. Fin
 | 0.2 | 2026-12-28 | Corrected scope and glossary; aligned BR identifiers, invariants, roles, no-show and QR decisions; clarified count-only availability and locker occupancy/release semantics. | Mission 00 Draft |
 | 0.3 | 2026-12-28 | Added FR-19 through FR-24 and BC-01, defined timing and handover rules, and separated policy revisions from open integration decisions. | Pending final review |
 
-**AI Assistance:** AI assistance was used to draft and cross-check this document. Decisions recorded as resolved are based on the project owner's stated requirements; unresolved items remain explicitly listed.
+**AI Assistance:** AI assistance was used to draft and cross-check this document. Decisions recorded as resolved are based on the project team's stated requirements; unresolved items remain explicitly listed.
 
 **Human Review Status:** Pending project-owner approval.  
 **Reviewer:** Project Owner  
