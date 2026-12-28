@@ -5,7 +5,7 @@ A university-focused smart locker reservation and management system designed to 
 **Course:** Advanced Software Engineering
 **Development Approach:** Mission-based software engineering / Agentic SE
 **Current Milestone:** Mission 00 — Specify Before You Build
-**Repository Status:** Specification preparation; no implementation is claimed in this milestone.
+**Repository Status:** Mission 00 revision 0.3 under review. The repository contains specifications only.
 
 ---
 
@@ -21,14 +21,15 @@ The system also supports authorized university personnel in managing locations, 
 
 - Locker reservations are supported throughout the calendar year, subject to university operating policies and capacity.
 - Locker usage is free in the initial version.
-- Students select a reservation duration within policy-defined limits; exact minimum and maximum values remain TBD.
+- The initial range is 60 to 1,440 minutes in 30-minute increments. University Administrators can adjust the bounds for new reservations. The proposed booking horizon is seven days. A student may hold successive reservations, with no overlapping intervals.
 - Locker numbers are assigned automatically by the system. Students cannot manually choose a locker number.
 - Before assignment, student-facing availability is displayed as a count, not as a list of individual locker numbers.
 - Registered university NFC student cards are the primary access mechanism.
 - QR-based access is excluded from the initial version.
-- The no-show threshold is 30 minutes after the scheduled reservation start time.
+- A student has 30 minutes of usable time to unlock the locker. A valid grant alone does not activate a reservation. Verified interruptions pause the allowance without moving the scheduled end.
+- At service start, an unavailable assignment triggers a search for a suitable replacement at the same location. If service cannot be provided, cancellation carries no student fault. An uncertain unlock requires investigation before reassignment.
 - Reservation expiration does not prove that a locker is empty. Occupied or unknown-occupancy lockers remain unavailable until actual empty-state release is confirmed.
-- The system records early/late release information. The initial version does not automatically charge students or collect financial penalties.
+- The system distinguishes early, on-time and late returns and records technical causes separately. The initial version does not automatically charge students or collect financial penalties.
 - A waiting-list mechanism is outside the initial version.
 
 ## 3. User Roles
@@ -48,9 +49,9 @@ Mission 00 defines the problem and expected behavior before implementation. The 
 | Document | Purpose |
 | :--- | :--- |
 | `docs/requirements.md` | Software Requirements Specification: problem, scope, stakeholders, glossary, functional/non-functional requirements, invariants, assumptions, and open questions. |
-| `docs/acceptance-criteria.md` | Gherkin acceptance scenarios for FR-01 through FR-18. |
-| `docs/specifications/openapi.yaml` | Draft OpenAPI 3.1 contract for planned API operations. |
-| `docs/specifications/business-rules.md` | Detailed BR catalogue, reservation state machine, invariants, error codes, and conceptual domain model. |
+| `docs/acceptance-criteria.md` | 15 user stories and 77 identified Gherkin scenarios covering FR-01 through FR-24 and BC-01. |
+| `docs/specifications/openapi.yaml` | Draft OpenAPI 3.1 contract for 17 planned operations. |
+| `docs/specifications/business-rules.md` | 40 business rules, seven-state reservation lifecycle, invariants, error codes, and conceptual domain model. |
 | `docs/specifications/quality-attribute-scenarios.md` | Nine six-part quality attribute scenarios linked to NFR-01 through NFR-10. |
 | `docs/specifications/ai-spec-review.md` | AI-assisted specification review, findings, recommendations, and human-evaluation worksheet. |
 | `docs/traceability-matrix.md` | Requirement → business rule → acceptance criteria → API → future design → implementation → test traceability. |
@@ -72,7 +73,7 @@ Course laboratory: https://advseproject.space-z.ai/
 - Locker operational status and physical occupancy are separate. A locker may be operational but occupied, or operational with unknown occupancy.
 - An occupied locker must not be reassigned, even if its reservation has expired or been cancelled.
 - The scheduled reservation end timestamp and the actual confirmed release timestamp are separate values.
-- NFC identity exchange, university identity-provider integration, physical hardware, occupancy confirmation, and retrieval-only enforcement details remain open design decisions.
+- Authorized inspection and trusted simulation support prototype release confirmation. Production hardware, identity integration and enforcement of supervised retrieval remain open.
 - Numeric quality targets such as response time, availability, workload capacity, recovery time, usability thresholds, and audit retention remain TBD until agreed.
 
 ## 7. Repository Structure
@@ -97,11 +98,11 @@ The repository structure will evolve as new course missions introduce architectu
 
 ## 8. Project Status
 
-**Mission 00:** Specification documents prepared for project-owner review and commit.
+**Mission 00:** The published 0.2 baseline is [ee78f17](https://github.com/mataheri-dev/university-locker-system/commit/ee78f17). Revision 0.3 incorporates the five owner decisions and additional review proposals. See the [decision record](docs/specifications/ai-spec-review.md) for evidence and outstanding human review.
 **Architecture:** Planned for a later mission.
 **Implementation:** Not started in this specification milestone.
 **Automated test execution:** Planned; acceptance scenarios are documented but not yet executed.
-**Human approval:** Pending project-owner review.
+**Human approval:** The owner reports instructor approval of the research topic. Review of the full specification and of the AI exercise remains pending.
 
 No API endpoint, database schema, deployment environment, hardware integration, or automated test is claimed as implemented by this README.
 

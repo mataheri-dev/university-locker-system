@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: University Locker Reservation and Smart Locker Management System API
-  version: 0.2.0
+  version: 0.3.0
   summary: Mission 00 API contract for university locker reservations and management.
   description: |
     Draft API contract for the University Locker Reservation and Smart Locker
@@ -15,6 +15,12 @@ info:
     Student availability is returned as a count. Individual locker numbers are
     not exposed for student selection before a reservation is confirmed.
     Reservation expiration is distinct from actual physical locker release.
+    Times use offsets and intervals are half-open. Student requests have a
+    seven-day booking horizon and must respect campus hours, including holidays.
+    Initial durations are 60 to 1440 minutes inclusive in 30-minute increments.
+    Only administrators can change bounds for future confirmations.
+    Access is subject to both role and location scope. Redact raw credentials.
+    BC-01 excludes fees. Repeated commands must not duplicate business effects.
   contact:
     name: Project Owner
 servers:
@@ -33,21 +39,31 @@ tags:
     description: Role-restricted management and reporting operations.
 x-internal-processes:
   - id: reservation-lifecycle-processing
-    requirements: [FR-16]
+    requirements: [FR-16, FR-21, FR-22]
     status: planned
     description: |
-      Identifies reservation expiration and no-show conditions. No public API
-      endpoint is defined for this scheduled/system process in Mission 00.
+      Recheck handover at start and before first access. Replace an unavailable
+      locker within the same site for the remaining interval and notify the
+      owner, or cancel unavailable service without student fault if unused.
+      Only verified unlock success activates a booking. Count 30 minutes of
+      usable time from startAt. Pause on verified interruption, resume the
+      remaining allowance, and never extend endAt. Success exactly at the
+      effective deadline counts only before endAt. Resolve ambiguous commands
+      before no-show or replacement. Never release based on expiry alone.
+  - id: university-card-recovery
+    requirements: [FR-24]
+    status: planned
+    description: Verify identity before revocation, replacement or supervised recovery.
 paths:
   /locations:
     get:
       tags: [Locations]
       operationId: listLocations
       summary: List student-accessible locker locations
-      description: Returns active locations available for student use.
+      description: Return active locations within the caller’s permitted scope.
       x-status: planned
       x-requirements: [FR-02]
-      x-roles: [Student]
+      x-roles: [Student, University Administrator, Locker Operator]
       responses:
         '200':
           description: Locations successfully retrieved.
@@ -79,8 +95,8 @@ paths:
         selection. Occupied, unknown-occupancy, inactive, maintenance, and
         conflictingly reserved lockers are excluded from the count.
       x-status: planned
-      x-requirements: [FR-03]
-      x-roles: [Student]
+      x-requirements: [FR-03, FR-04, FR-19]
+      x-roles: [Student, University Administrator, Locker Operator]
       parameters:
         - name: locationId
           in: path
@@ -98,9 +114,10 @@ paths:
         - name: duration
           in: query
           required: true
-          description: Requested reservation duration in ISO 8601 duration format. Configured policy limits apply.
+          description: Requested reservation duration in ISO 8601 duration format. Use positive whole minutes in 30-minute steps within the current policy.
           schema:
             type: string
+            format: duration
             examples: [PT2H]
       responses:
         '200':
@@ -113,6 +130,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '500':
@@ -127,9 +146,18 @@ paths:
         The student supplies a location, start timestamp, and desired duration.
         The request intentionally contains no locker identifier or locker
         number: assignment is performed by the system. The assigned locker
-        number is returned only after successful confirmation.
+        number is returned only after successful confirmation. Reject manual
+        locker selection with 400. Enforce location access, opening hours,
+        configured duration limits and non-overlap across sites per student.
+        Return the original result on retry by the same actor with the same
+        key and payload. Reject different content under that key with 409.
       x-status: planned
-      x-requirements: [FR-04, FR-05, FR-06, FR-07]
+      x-requirements: [FR-04, FR-05, FR-06, FR-07, FR-19]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, minLength: 1}
       x-roles: [Student]
       requestBody:
         required: true
@@ -151,13 +179,13 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: No eligible locker remains or a conflicting reservation request was detected.
+          description: NO_LOCKER_AVAILABLE, RESERVATION_CONFLICT, STUDENT_RESERVATION_CONFLICT or RETRY_KEY_CONFLICT.
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
         '422':
-          description: Reservation interval or duration violates the configured policy.
+          description: INVALID_RESERVATION_INTERVAL or RESERVATION_DURATION_OUT_OF_POLICY.
           content:
             application/problem+json:
               schema:
@@ -206,7 +234,7 @@ paths:
       summary: Get one reservation
       description: A student may retrieve only their own reservation; authorized administrative access is subject to role permissions.
       x-status: planned
-      x-requirements: [FR-08]
+      x-requirements: [FR-08, FR-18, FR-22]
       x-roles: [Student, University Administrator, Locker Operator]
       parameters:
         - name: reservationId
@@ -239,7 +267,7 @@ paths:
       description: |
         The authenticated student may request cancellation only for their own
         reservation. Acceptance is governed by the university cancellation
-        policy, which remains to be finalized. Cancellation by itself must not
+        policy. Voluntary cancellation is only available before startAt and cannot
         make an occupied or not-confirmed-empty locker available for reassignment.
       x-status: planned
       x-requirements: [FR-09]
@@ -295,13 +323,15 @@ paths:
         state, permitted access period, and locker conditions. The exact
         credential-exchange protocol and hardware integration are provisional
         and must be defined in a later design mission. Raw NFC secrets must not
-        be written to ordinary logs.
+        be written to ordinary logs. Deny revoked cards. Unknown occupancy
+        after expiry requires inspection. Only verified supervised retrieval
+        by the original owner is permitted after expiry.
 
-        Both granted and denied decisions create an AccessEvent as part of this
-        operation, satisfying FR-12; no separate public event-ingestion endpoint
-        is exposed in this Mission 00 contract.
+        Both decisions create an AccessEvent. A GRANTED response permits
+        an attempt only. The trusted device reports the physical outcome
+        separately using recordUnlockResult.
       x-status: planned
-      x-requirements: [FR-10, FR-11, FR-12]
+      x-requirements: [FR-10, FR-11, FR-12, FR-24]
       x-roles: [Trusted Locker Access Device]
       security:
         - deviceBearerAuth: []
@@ -336,11 +366,14 @@ paths:
       summary: Record trusted confirmation that a reservation's locker is empty and released
       description: |
         Records the actual release only after a trusted source confirms that the
-        assigned locker is empty. The server records the event timestamp; the
-        caller must not provide or override the actual release timestamp.
+        assigned locker is empty. The server resolves the trusted event time from
+        confirmationId, separately from receipt time. The caller cannot
+        supply or override actualReleaseAt.
         Confirmation-source options below are provisional examples, not a final
         hardware or operating-procedure decision. If the empty state is false or
-        cannot be trusted, the locker remains unavailable.
+        cannot be trusted, the locker remains unavailable. Verify authority
+        against the assignment and equipment. Replays preserve the first
+        verified release time. Reject stale or contradictory confirmations.
       x-status: planned
       x-requirements: [FR-17]
       x-roles: [Trusted Locker Access Device, Locker Operator]
@@ -376,7 +409,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: The locker has not been confirmed empty and released.
+          description: LOCKER_NOT_CONFIRMED_EMPTY or DEVICE_REPORT_CONFLICT.
           content:
             application/problem+json:
               schema:
@@ -421,7 +454,7 @@ paths:
       tags: [Administration]
       operationId: updateLocker
       summary: Update locker information or operational status
-      description: Updating operational status never overrides occupancy protection or the requirement for confirmed empty-state release.
+      description: Operators may update operational status in scope only. Changing a number requires administrator privileges. No update overrides occupancy protection.
       x-status: planned
       x-requirements: [FR-13, FR-15]
       x-roles: [University Administrator, Locker Operator]
@@ -497,6 +530,7 @@ paths:
       tags: [Administration]
       operationId: updateLocation
       summary: Update a university locker location
+      description: Flag affected reservations for review on deactivation.
       x-status: planned
       x-requirements: [FR-14]
       x-roles: [University Administrator]
@@ -512,7 +546,7 @@ paths:
         content:
           application/merge-patch+json:
             schema:
-              $ref: '#/components/schemas/LocationWriteRequest'
+              $ref: '#/components/schemas/UpdateLocationRequest'
       responses:
         '200':
           description: Location updated.
@@ -536,6 +570,7 @@ paths:
       tags: [Administration]
       operationId: getUsageReport
       summary: Retrieve permitted reservation and usage information
+      description: Return only aggregates within role and location permissions. Audit sensitive reads.
       x-status: planned
       x-requirements: [FR-18]
       x-roles: [University Administrator, Locker Operator]
@@ -565,6 +600,141 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UsageReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /locker-access/results:
+    post:
+      tags: [Locker Access]
+      operationId: recordUnlockResult
+      summary: Record the actual outcome of an authorized device command
+      description: |
+        Validate the device, locker, current assignment and granted event.
+        Classify by trusted occurrence time and record receipt separately.
+        A timeout is UNKNOWN. Reconcile later evidence before applying
+        attendance rules. Ignore identical retries and reject conflicting
+        or stale evidence without modifying the current assignment.
+      x-status: planned
+      x-requirements: [FR-12, FR-21]
+      x-roles: [Trusted Locker Access Device]
+      security:
+        - deviceBearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnlockResultRequest'
+      responses:
+        '200':
+          description: Outcome acknowledged without duplicate effects.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnlockResultReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Stale or conflicting device report.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/reservation-policy:
+    get:
+      tags: [Administration]
+      operationId: getReservationPolicy
+      summary: Read configured reservation bounds
+      description: |
+        Return the active policy and its version.
+      x-status: planned
+      x-requirements: [FR-20]
+      x-roles: [University Administrator]
+      responses:
+        '200':
+          description: Current policy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationPolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    put:
+      tags: [Administration]
+      operationId: updateReservationPolicy
+      summary: Set prospective reservation bounds
+      description: |
+        Validate both bounds and their order. Reject inverted bounds.
+        Save a new version, audit the change and preserve existing bookings.
+      x-status: planned
+      x-requirements: [FR-20]
+      x-roles: [University Administrator]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PolicyUpdate'
+      responses:
+        '200':
+          description: Policy updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationPolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /admin/reports/events:
+    get:
+      tags: [Administration]
+      operationId: listAuditEvents
+      summary: Read scoped operational and audit events
+      description: |
+        Restrict operators to assigned locations and authorized operational
+        details. Filter by location, time and event type. Audit the read.
+        Never expose raw credentials or unrelated personal data.
+      x-status: planned
+      x-requirements: [FR-23]
+      x-roles: [University Administrator, Locker Operator]
+      parameters:
+        - {name: locationId, in: query, schema: {type: string, format: uuid}}
+        - {name: from, in: query, schema: {type: string, format: date-time}}
+        - {name: to, in: query, schema: {type: string, format: date-time}}
+        - {name: eventType, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Permitted events.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventList'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -640,10 +810,11 @@ components:
           format: date-time
         duration:
           type: string
+          format: duration
           examples: [PT2H]
           description: |
             Requested duration in ISO 8601 duration format. The system validates
-            it against configured minimum and maximum reservation limits.
+            it as positive whole minutes in 30-minute steps within active bounds.
         note:
           type: string
           maxLength: 500
@@ -651,12 +822,12 @@ components:
 
     ReservationStatus:
       type: string
-      enum: [CONFIRMED, ACTIVE, EXPIRED, COMPLETED, CANCELLED, NO_SHOW]
+      enum: [CONFIRMED, PENDING_RESOLUTION, ACTIVE, EXPIRED, COMPLETED, CANCELLED, NO_SHOW]
 
     Reservation:
       type: object
       additionalProperties: false
-      required: [reservationId, studentId, locationId, startAt, endAt, status, assignedLocker]
+      required: [reservationId, studentId, locationId, startAt, endAt, status, assignedLocker, policyVersion]
       properties:
         reservationId:
           type: string
@@ -674,6 +845,17 @@ components:
           type: string
           format: date-time
           description: Scheduled reservation end time; not the same as actual locker-release time.
+        policyVersion: {type: string, minLength: 1}
+        remainingAllowanceSeconds: {type: integer, minimum: 0, maximum: 1800}
+        effectiveDeadline: {type: [string, 'null'], format: date-time}
+        cancellationReason:
+          type: [string, 'null']
+          enum: [STUDENT_REQUEST, ADMIN_DECISION, HARDWARE_FAILURE, PREVIOUS_OCCUPANCY, NO_REPLACEMENT_AVAILABLE, SERVICE_UNAVAILABLE, null]
+        returnType:
+          $ref: '#/components/schemas/ReturnType'
+        delayResponsibility:
+          type: [string, 'null']
+          enum: [TECHNICAL, STUDENT, UNDER_REVIEW, null]
         actualReleaseAt:
           type: [string, 'null']
           format: date-time
@@ -681,7 +863,7 @@ components:
         lateDurationMinutes:
           type: [integer, 'null']
           minimum: 0
-          description: Delay between scheduled end and actual release when the return is late.
+          description: Whole minutes for display only. Classify delay using exact timestamps.
         status:
           $ref: '#/components/schemas/ReservationStatus'
         assignedLocker:
@@ -690,11 +872,12 @@ components:
     AssignedLocker:
       type: object
       additionalProperties: false
-      required: [lockerId, lockerNumber]
+      required: [lockerId, lockerNumber, assignmentId]
       properties:
         lockerId:
           type: string
           format: uuid
+        assignmentId: {type: string, format: uuid}
         lockerNumber:
           type: string
           description: Displayed to the student after successful automatic assignment.
@@ -723,6 +906,8 @@ components:
         eventId:
           type: string
           format: uuid
+        assignmentId: {type: string, format: uuid}
+        accessMode: {type: string, enum: [RESERVATION, RETRIEVAL_ONLY]}
         decision:
           type: string
           enum: [GRANTED, DENIED]
@@ -734,11 +919,28 @@ components:
           format: date-time
           description: Server-recorded access-decision event timestamp.
 
+      allOf:
+        - if:
+            properties:
+              decision: {const: GRANTED}
+          then:
+            required: [assignmentId, accessMode]
+          else:
+            not:
+              anyOf:
+                - required: [accessMode]
+                - required: [assignmentId]
+            required: [reasonCode]
+            properties:
+              reasonCode: {type: string, minLength: 1}
+
     ReleaseConfirmationRequest:
       type: object
       additionalProperties: false
-      required: [emptyState, confirmationSource]
+      required: [emptyState, confirmationSource, assignmentId, confirmationId]
       properties:
+        assignmentId: {type: string, format: uuid}
+        confirmationId: {type: string, format: uuid}
         emptyState:
           type: string
           enum: [CONFIRMED_EMPTY]
@@ -764,7 +966,9 @@ components:
         actualReleaseAt:
           type: string
           format: date-time
-          description: Timestamp assigned by the trusted server-side release process.
+          description: Trusted occurrence time established by the server, independent of receipt time.
+        returnType:
+          $ref: '#/components/schemas/ReturnType'
         reservationStatus:
           $ref: '#/components/schemas/ReservationStatus'
 
@@ -783,6 +987,7 @@ components:
 
     UpdateLockerRequest:
       type: object
+      minProperties: 1
       additionalProperties: false
       properties:
         lockerNumber:
@@ -842,6 +1047,17 @@ components:
         reservationCount:
           type: integer
           minimum: 0
+        technicalCancellationCount: {type: integer, minimum: 0}
+        cancellationsByReason:
+          type: object
+          additionalProperties: {type: integer, minimum: 0}
+        earlyReturnCount: {type: integer, minimum: 0}
+        onTimeReturnCount: {type: integer, minimum: 0}
+        replacementCount: {type: integer, minimum: 0}
+        equipmentFailureCount: {type: integer, minimum: 0}
+        grantedCount: {type: integer, minimum: 0}
+        deniedCount: {type: integer, minimum: 0}
+        utilizationRatio: {type: number, minimum: 0, maximum: 1}
         completedCount:
           type: integer
           minimum: 0
@@ -856,9 +1072,118 @@ components:
           minimum: 0
           description: Aggregate delay duration; no financial penalty or payment data is implied.
 
+    ReturnType:
+      type: [string, 'null']
+      enum: [EARLY_RETURN, ON_TIME_RETURN, LATE_RETURN, null]
+
+    UpdateLocationRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: {type: string, minLength: 1}
+        address: {type: string, minLength: 1}
+        status: {type: string, enum: [ACTIVE, INACTIVE]}
+
+    UnlockResultRequest:
+      type: object
+      additionalProperties: false
+      required: [eventId, assignmentId, lockerId, result, occurredAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: Identifier of the original granted authorization event.
+        assignmentId: {type: string, format: uuid}
+        lockerId: {type: string, format: uuid}
+        occurredAt: {type: string, format: date-time}
+        result: {type: string, enum: [SUCCESS, FAILED, UNKNOWN]}
+        reason: {type: string, enum: [TIMEOUT, MECHANICAL_FAILURE, COMMUNICATION_FAILURE, OTHER]}
+      allOf:
+        - if:
+            properties:
+              result: {const: SUCCESS}
+          then:
+            not:
+              required: [reason]
+          else:
+            required: [reason]
+        - if:
+            required: [reason]
+            properties:
+              reason: {const: TIMEOUT}
+          then:
+            properties:
+              result: {const: UNKNOWN}
+
+    UnlockResultReceipt:
+      type: object
+      additionalProperties: false
+      required: [eventId, receivedAt, disposition]
+      properties:
+        eventId: {type: string, format: uuid}
+        receivedAt: {type: string, format: date-time}
+        disposition: {type: string, enum: [RECORDED, UNDER_REVIEW, DUPLICATE]}
+
+    DurationBound:
+      type: integer
+      minimum: 60
+      multipleOf: 30
+      description: Whole minutes. Maximum must be at least minimum.
+
+    PolicyUpdate:
+      type: object
+      additionalProperties: false
+      required: [minimumMinutes, maximumMinutes]
+      properties:
+        minimumMinutes:
+          $ref: '#/components/schemas/DurationBound'
+        maximumMinutes:
+          $ref: '#/components/schemas/DurationBound'
+      examples:
+        - {minimumMinutes: 60, maximumMinutes: 1440}
+
+    ReservationPolicy:
+      type: object
+      additionalProperties: false
+      required: [version, minimumMinutes, maximumMinutes, stepMinutes, graceMinutes, horizonDays]
+      properties:
+        version: {type: string, minLength: 1}
+        minimumMinutes:
+          $ref: '#/components/schemas/DurationBound'
+        maximumMinutes:
+          $ref: '#/components/schemas/DurationBound'
+        stepMinutes: {type: integer, const: 30}
+        graceMinutes: {type: integer, const: 30}
+        horizonDays: {type: integer, const: 7}
+
+    AuditEventList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [eventId, eventType, eventAt, outcome, source]
+            properties:
+              eventId: {type: string, format: uuid}
+              eventType: {type: string}
+              eventAt: {type: string, format: date-time}
+              outcome: {type: string}
+              source: {type: string}
+              actorId: {type: string, format: uuid}
+              locationId: {type: string, format: uuid}
+              lockerId: {type: string, format: uuid}
+              reservationId: {type: string, format: uuid}
+              reasonCode: {type: string}
+
     Problem:
       type: object
       description: Problem Details object following RFC 9457.
+      required: [status, code]
       properties:
         type:
           type: string
@@ -882,6 +1207,13 @@ components:
     ErrorCode:
       type: string
       enum:
+        - INVALID_REQUEST
+        - UNAUTHENTICATED
+        - INTERNAL_ERROR
+        - RESERVATION_POLICY_UNAVAILABLE
+        - STUDENT_RESERVATION_CONFLICT
+        - RETRY_KEY_CONFLICT
+        - DEVICE_REPORT_CONFLICT
         - INVALID_RESERVATION_INTERVAL
         - RESERVATION_DURATION_OUT_OF_POLICY
         - NO_LOCKER_AVAILABLE
