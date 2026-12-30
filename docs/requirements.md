@@ -2,9 +2,9 @@
 
 **Document:** Software Requirements Specification (SRS)  
 **Project:** University Locker Reservation and Smart Locker Management System  
-**Version:** 0.3<br>
-**Status:** Mission 00 revision for owner review<br>
-**Last Updated:** 2026-12-28
+**Version:** 0.4<br>
+**Status:** Mission 01 design review<br>
+**Last Updated:** 2026-12-30
 
 ---
 
@@ -12,7 +12,7 @@
 
 This document defines the problem, scope, stakeholders, terminology, functional requirements, non-functional requirements, business-rule summary, system invariants, constraints, assumptions, and unresolved decisions for the University Locker Reservation and Smart Locker Management System.
 
-It is the primary requirements source for the Mission 00 specification artifacts. The acceptance criteria, detailed business rules, OpenAPI contract, quality attribute scenarios, AI-assisted review, and traceability matrix must remain consistent with the requirement identifiers and decisions recorded here.
+It is the primary requirements source for the Mission 00 baseline and Mission 01 design. The acceptance criteria, detailed business rules, OpenAPI contract, quality attribute scenarios, AI-assisted review, and traceability matrix must remain consistent with the requirement identifiers and decisions recorded here.
 
 ## 2. Problem Statement
 
@@ -174,6 +174,21 @@ The word **shall** indicates a required system capability within the defined sco
 | NFR-08 | Usability | Students should be able to find locations, understand availability counts, request reservations, and identify their assigned locker through a clear workflow. |
 | NFR-09 | Auditability | Important reservation, access, no-show, release, and administrative events shall be recorded with sufficient information for authorized review. |
 | NFR-10 | Scalability | The system should support growth in students, lockers, locations, and simultaneous reservation requests while preserving the reliability and performance requirements. Numeric capacity targets remain TBD. |
+| NFR-11 | Observability | Authorized staff shall be able to correlate a grant with its device outcome, interruption and recovery using scoped, redacted diagnostic events. Operational metrics shall distinguish failures, timeouts, denials and successful outcomes without credentials. |
+| NFR-12 | Testability | The design shall support repeatable lifecycle checks with controlled time, identity and device inputs, including late and repeated signals, without live university services or physical locks. |
+
+### 9.1 Architecturally significant requirements
+
+These drivers determine the boundaries in the [architecture](architecture.md). The [quality priorities](quality-attributes.md) explain how the design resolves conflicts. The [matrix](traceability-matrix.md) maps each requirement to its design records.
+
+| Driver | Requirement examples | Architectural consequence |
+| --- | --- | --- |
+| Safe confirmation | FR-03, FR-05, FR-07, NFR-01 | Counts are informational. Confirm the student commitment and locker assignment in one protected operation. |
+| Physical custody | FR-15, FR-17, FR-22, NFR-04 | Check occupancy and release independently of the scheduled interval, including during replacement. |
+| Evidence and authority | FR-10, FR-11, FR-21, FR-24, NFR-03 | Separate the logged-in user, card owner and device. A grant cannot prove physical use. |
+| Cross-site growth | FR-02, FR-19, NFR-05, NFR-10 | Measure site contention independently of student population. Keep cache freshness out of eligibility decisions. |
+| Controlled change | FR-04, FR-20, NFR-07 | Isolate policy changes and retain the version used for prior bookings. |
+| Diagnosable recovery | FR-12, FR-16, FR-23, NFR-09, NFR-11, NFR-12 | Keep attributable evidence and reproduce event ordering without exposing credentials. |
 
 ## 10. Core Business-Rule Summary
 
@@ -215,7 +230,7 @@ The detailed invariant catalogue is in `specifications/business-rules.md`. The f
 - Registered university NFC student cards are the primary access mechanism; QR access is excluded from the initial version.
 - The service must support multiple university locations and year-round operation subject to university operating policies.
 - The project must follow the technologies, standards, and engineering practices required by the Advanced Software Engineering Lab. The course landing page identifies FastAPI, PostgreSQL, Redis, RabbitMQ, and Kubernetes as the lab technology stack; the use and introduction of individual components must follow the corresponding course missions rather than being represented as implemented in Mission 00.
-- Mission 00 is a specification milestone. Architecture, detailed implementation, infrastructure, and test execution are recorded as planned until completed in their respective missions.
+- Mission 01 describes the initial architecture. Infrastructure, implementation and test execution remain planned.
 
 ## 13. Assumptions
 
@@ -255,7 +270,7 @@ The following review proposals are included for validation in this revision. Fin
 | `traceability-matrix.md` | Maps requirements to business rules, acceptance criteria, API operations, quality scenarios, and future implementation/testing references. |
 | `specifications/business-rules.md` | Defines the detailed BR catalogue, reservation state machine, invariants, error codes, and domain model. |
 | `specifications/openapi.yaml` | Defines the planned OpenAPI 3.1 API contract. |
-| `specifications/quality-attribute-scenarios.md` | Defines nine six-part QAS scenarios for NFR-01 through NFR-10. |
+| `specifications/quality-attribute-scenarios.md` | Defines eleven six-part scenarios for NFR-01 through NFR-12. |
 | `specifications/ai-spec-review.md` | Records the AI-assisted review exercise and human-evaluation worksheet. |
 | `../research/research-question.md` | Defines the proposed engineering research question and evaluation plan. |
 
@@ -266,6 +281,7 @@ The following review proposals are included for validation in this revision. Fin
 | 0.1 | 2026-12-24 | Initial SRS draft. | Superseded draft |
 | 0.2 | 2026-12-28 | Corrected scope and glossary; aligned BR identifiers, invariants, roles, no-show and QR decisions; clarified count-only availability and locker occupancy/release semantics. | Mission 00 Draft |
 | 0.3 | 2026-12-28 | Added FR-19 through FR-24 and BC-01, defined timing and handover rules, and separated policy revisions from open integration decisions. | Pending final review |
+| 0.4 | 2026-12-30 | Identified architectural drivers and added observability and testability without changing the functional baseline. | Pending team review |
 
 **AI Assistance:** AI assistance was used to draft and cross-check this document. Decisions recorded as resolved are based on the project team's stated requirements; unresolved items remain explicitly listed.
 

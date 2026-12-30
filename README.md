@@ -2,9 +2,9 @@
 
 A university-focused smart locker reservation and management system designed to provide students with secure, convenient, and automatically assigned storage across multiple university locations.
 
-**Course:** Advanced Software Engineering
-**Development Approach:** Mission-based software engineering / Agentic SE
-**Current Milestone:** Mission 00 — Specify Before You Build
+**Course:** Advanced Software Engineering<br>
+**Development Approach:** Mission-based software engineering / Agentic SE<br>
+**Current Milestone:** Mission 01 — Architecture Under Pressure
 
 ---
 
@@ -42,7 +42,23 @@ The system also supports authorized university personnel in managing locations, 
 
 See [Business Rules](docs/specifications/business-rules.md) for role permissions.
 
-## 4. Mission 00 Documents
+## 4. Documentation
+
+### Mission 01 · Architecture under pressure
+
+Start with the [architecture](docs/architecture.md) and its seven decision records. Follow a reservation through a blocked handover, a missing unlock result and a verified return. The design prioritizes correct allocation and physical custody under contention.
+
+| Deliverable | Review focus |
+| --- | --- |
+| [Updated requirements](docs/requirements.md) | Architectural drivers and 12 non-functional requirements |
+| [Quality attributes](docs/quality-attributes.md) | Priorities, trade-offs and measures |
+| [Architecture](docs/architecture.md) | Module ownership, critical paths and recovery |
+| [ADR-001](docs/architecture/adr/ADR-001.md) | Why the team selected a modular monolith |
+| [C4 diagram](diagrams/architecture.svg) · [Structurizr source](diagrams/architecture.dsl) | System context and containers |
+
+[AI proposal and critique](docs/architecture/ai-architecture-review.md) · [Research notebook](research/research-notebook.md) · [Course brief](https://advseproject.space-z.ai/#13) · [Instructor notes](https://advseproject.space-z.ai/#14)
+
+### Specification baseline and living documents
 
 Mission 00 defines the problem and expected behavior before implementation. The current specification set is organized as follows:
 
@@ -52,9 +68,9 @@ Mission 00 defines the problem and expected behavior before implementation. The 
 | [`docs/acceptance-criteria.md`](docs/acceptance-criteria.md) | 15 user stories and 77 identified Gherkin scenarios covering FR-01 through FR-24 and BC-01. |
 | [`docs/specifications/openapi.yaml`](docs/specifications/openapi.yaml) | Draft OpenAPI 3.1 contract for 17 planned operations. |
 | [`docs/specifications/business-rules.md`](docs/specifications/business-rules.md) | 40 business rules, seven-state reservation lifecycle, invariants, error codes, and conceptual domain model. |
-| [`docs/specifications/quality-attribute-scenarios.md`](docs/specifications/quality-attribute-scenarios.md) | Nine six-part quality attribute scenarios linked to NFR-01 through NFR-10. |
+| [`docs/specifications/quality-attribute-scenarios.md`](docs/specifications/quality-attribute-scenarios.md) | Eleven six-part quality attribute scenarios linked to NFR-01 through NFR-12. |
 | [`docs/specifications/ai-spec-review.md`](docs/specifications/ai-spec-review.md) | AI-assisted specification review, findings, recommendations, and human-evaluation worksheet. |
-| [`docs/traceability-matrix.md`](docs/traceability-matrix.md) | Requirement → business rule → acceptance criteria → API → future design → implementation → test traceability. |
+| [`docs/traceability-matrix.md`](docs/traceability-matrix.md) | Requirement → business rule → acceptance criteria → API → design → implementation → test traceability. |
 | [`research/research-question.md`](research/research-question.md) | Engineering research question, sub-questions, hypotheses, variables, method, and evaluation criteria. |
 
 ## 5. Technology Direction and Course Alignment
@@ -78,7 +94,15 @@ Course laboratory: https://advseproject.space-z.ai/
 ```text
 university-locker-system/
 ├── README.md
+├── diagrams/
+│   ├── architecture.dsl
+│   └── architecture.svg
 ├── docs/
+│   ├── architecture.md
+│   ├── quality-attributes.md
+│   ├── architecture/
+│   │   ├── ai-architecture-review.md
+│   │   └── adr/  (ADR-001.md through ADR-007.md)
 │   ├── requirements.md
 │   ├── acceptance-criteria.md
 │   ├── traceability-matrix.md
@@ -88,6 +112,7 @@ university-locker-system/
 │       ├── quality-attribute-scenarios.md
 │       └── ai-spec-review.md
 └── research/
+    ├── research-notebook.md
     └── research-question.md
 ```
 
@@ -95,9 +120,9 @@ The repository structure will evolve as new course missions introduce architectu
 
 ## 8. Project Status
 
-Mission 00 revision 0.3 is under team review against the [0.2 baseline](https://github.com/mataheri-dev/university-locker-system/commit/ee78f17). The instructor approved the research topic. The [review record](docs/specifications/ai-spec-review.md) lists the team's decisions and outstanding AI exercise evidence.
+Mission 00 revision 0.3 merged in [PR #1](https://github.com/mataheri-dev/university-locker-system/pull/1). The instructor approved the research topic. The [review record](docs/specifications/ai-spec-review.md) lists the team's decisions and outstanding AI exercise evidence.
 
-This repository contains specifications only. Architecture, implementation, hardware integration and execution of acceptance tests are planned for later missions.
+Mission 01 documents the initial design for peer review. Mission 02 will introduce the first runnable application and integration tests. No runtime, hardware or performance result is claimed here.
 
 ## 9. Development Approach
 

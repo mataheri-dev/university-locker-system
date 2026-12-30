@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="1570" viewBox="0 0 1480 1570" role="img" aria-labelledby="title description">
+<title id="title">University Locker System — C4 context and containers</title>
+<desc id="description">Students, administrators and operators use the web app. Students present NFC cards to a controller. The controller and web app call FastAPI. The application verifies identity, commits state to PostgreSQL and caches public metadata in Redis.</desc>
+<defs><marker id="tip" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5 0 9Z" fill="#435f76"/></marker></defs>
+<rect width="1480" height="1570" fill="#f3f6f9"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1480" height="110" rx="0" fill="#16324f" />
+<text x="54" y="48" font-size="17" fill="#79e5d1" text-anchor="start" font-weight="700">UNIVERSITY LOCKER SYSTEM</text>
+<text x="54" y="85" font-size="32" fill="#ffffff" text-anchor="start" font-weight="700">Architecture under pressure</text>
+<text x="1426" y="70" font-size="19" fill="#ffffff" text-anchor="end" font-weight="700">MISSION 01     /     C4 DESIGN</text>
+<rect x="38" y="134" width="1404" height="606" rx="23" fill="#ffffff" />
+<rect x="70" y="165" width="62" height="43" rx="9" fill="#00675f" />
+<text x="101" y="194" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="700">01</text>
+<text x="152" y="195" font-size="30" fill="#19324a" text-anchor="start" font-weight="700">System context</text>
+<text x="1406" y="192" font-size="18" fill="#465f74" text-anchor="end" font-weight="400">Who depends on the system and where trust crosses its boundary</text>
+<rect x="38" y="764" width="1404" height="787" rx="23" fill="#ffffff" />
+<rect x="70" y="795" width="62" height="43" rx="9" fill="#00675f" />
+<text x="101" y="824" font-size="22" fill="#ffffff" text-anchor="middle" font-weight="700">02</text>
+<text x="152" y="825" font-size="30" fill="#19324a" text-anchor="start" font-weight="700">Containers</text>
+<text x="1406" y="822" font-size="18" fill="#465f74" text-anchor="end" font-weight="400">One application deployment with two data stores</text>
+<g id="c-student">
+<rect x="72" y="300" width="318" height="101" rx="12" fill="#16324f" />
+<text x="231.0" y="326" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">PERSON</text>
+<text x="231.0" y="355" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Student</text>
+<text x="231.0" y="382" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Reserves a locker</text>
+</g>
+<g id="c-admin">
+<rect x="72" y="442" width="318" height="101" rx="12" fill="#16324f" />
+<text x="231.0" y="468" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">PERSON</text>
+<text x="231.0" y="497" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">University Administrator</text>
+<text x="231.0" y="524" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Manages university resources</text>
+</g>
+<g id="c-operator">
+<rect x="72" y="584" width="318" height="101" rx="12" fill="#16324f" />
+<text x="231.0" y="610" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">PERSON</text>
+<text x="231.0" y="639" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Locker Operator</text>
+<text x="231.0" y="666" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Inspects assigned sites</text>
+</g>
+<g id="c-lockers">
+<rect x="560" y="396" width="360" height="195" rx="12" fill="#00675f" />
+<text x="740.0" y="422" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">SOFTWARE SYSTEM</text>
+<text x="740.0" y="451" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">University Locker System</text>
+<text x="740.0" y="478" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Assigns eligible lockers</text>
+<text x="740.0" y="500" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Checks access and custody</text>
+<text x="740.0" y="522" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Tracks return and recovery</text>
+<text x="740.0" y="544" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">across university locations</text>
+</g>
+<g id="c-device">
+<rect x="1090" y="300" width="318" height="130" rx="12" fill="#684791" />
+<text x="1249.0" y="326" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">EXTERNAL SYSTEM</text>
+<text x="1249.0" y="355" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">NFC reader and lock</text>
+<text x="1249.0" y="382" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Controls physical access</text>
+<text x="1249.0" y="404" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Reports unlock evidence</text>
+</g>
+<g id="c-identity">
+<rect x="1090" y="555" width="318" height="130" rx="12" fill="#684791" />
+<text x="1249.0" y="581" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">EXTERNAL SYSTEM</text>
+<text x="1249.0" y="610" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">University identity provider</text>
+<text x="1249.0" y="637" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Verifies university identity</text>
+<text x="1249.0" y="659" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Integration pending</text>
+</g>
+<path id="c-student-device" d="M231 300V262H1249V297" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="740" y="251" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Presents registered NFC card</text>
+<path id="c-student-lockers" d="M390 350H494V434H557" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="470" y="337" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Books</text>
+<path id="c-admin-lockers" d="M390 492H557" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="475" y="478" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Sets policy</text>
+<path id="c-operator-lockers" d="M390 634H494V550H557" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="477" y="661" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Confirms release</text>
+<path id="c-device-lockers" d="M1090 365H1003V434H923" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="1002" y="339" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Requests access</text>
+<text x="1004" y="463" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Reports results</text>
+<path id="c-lockers-identity" d="M920 550H1003V620H1087" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="1001" y="531" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Verifies identity</text>
+<rect x="427" y="1014" width="626" height="512" rx="18" fill="#eff9f7" stroke="#32837e" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="740" y="1507" font-size="15" fill="#00675f" text-anchor="middle" font-weight="700">UNIVERSITY LOCKER SYSTEM   /   SOFTWARE BOUNDARY</text>
+<g id="k-admin">
+<rect x="72" y="862" width="318" height="101" rx="12" fill="#16324f" />
+<text x="231.0" y="888" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">PERSON</text>
+<text x="231.0" y="917" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">University Administrator</text>
+<text x="231.0" y="944" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Configures policy and inventory</text>
+</g>
+<g id="k-operator">
+<rect x="581" y="862" width="318" height="101" rx="12" fill="#16324f" />
+<text x="740.0" y="888" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">PERSON</text>
+<text x="740.0" y="917" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Locker Operator</text>
+<text x="740.0" y="944" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Records inspections and release</text>
+</g>
+<g id="k-student">
+<rect x="1090" y="862" width="318" height="101" rx="12" fill="#16324f" />
+<text x="1249.0" y="888" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">PERSON</text>
+<text x="1249.0" y="917" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Student</text>
+<text x="1249.0" y="944" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Checks counts and books</text>
+</g>
+<g id="k-web">
+<rect x="550" y="1041" width="380" height="101" rx="12" fill="#00675f" />
+<text x="740.0" y="1067" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">BROWSER</text>
+<text x="740.0" y="1096" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Web application</text>
+<text x="740.0" y="1123" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Student and staff workflows</text>
+</g>
+<g id="k-api">
+<rect x="550" y="1204" width="380" height="125" rx="12" fill="#00675f" />
+<text x="740.0" y="1230" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">FASTAPI   /   MODULAR MONOLITH</text>
+<text x="740.0" y="1259" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Locker application</text>
+<text x="740.0" y="1286" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Enforces allocation and access</text>
+<text x="740.0" y="1308" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Coordinates recovery and audit</text>
+</g>
+<g id="k-identity">
+<rect x="72" y="1204" width="318" height="125" rx="12" fill="#684791" />
+<text x="231.0" y="1230" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">EXTERNAL SYSTEM</text>
+<text x="231.0" y="1259" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">University identity provider</text>
+<text x="231.0" y="1286" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Test provider in development</text>
+<text x="231.0" y="1308" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Provider protocol TBD</text>
+</g>
+<g id="k-device">
+<rect x="1090" y="1204" width="318" height="125" rx="12" fill="#684791" />
+<text x="1249.0" y="1230" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">EXTERNAL SYSTEM</text>
+<text x="1249.0" y="1259" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">NFC reader and lock</text>
+<text x="1249.0" y="1286" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Controlled simulator in tests</text>
+<text x="1249.0" y="1308" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Device identity required</text>
+</g>
+<g id="k-db">
+<rect x="448" y="1380" width="295" height="101" rx="12" fill="#25568a" />
+<text x="595.5" y="1406" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">POSTGRESQL</text>
+<text x="595.5" y="1435" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Authoritative records</text>
+<text x="595.5" y="1462" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Claims, custody and events</text>
+</g>
+<g id="k-cache">
+<rect x="760" y="1380" width="272" height="101" rx="12" fill="#25568a" />
+<text x="896.0" y="1406" font-size="15" fill="#f1f7ff" text-anchor="middle" font-weight="700">REDIS</text>
+<text x="896.0" y="1435" font-size="23" fill="#ffffff" text-anchor="middle" font-weight="700">Metadata cache</text>
+<text x="896.0" y="1462" font-size="18" fill="#f3f9ff" text-anchor="middle" font-weight="400">Public location labels</text>
+</g>
+<path id="k-admin-web" d="M231 963V1090H547" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="325" y="1076" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">HTTPS</text>
+<path id="k-operator-web" d="M740 963V1038" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="792" y="996" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">HTTPS</text>
+<path id="k-student-web" d="M1180 963V1090H933" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="1100" y="1076" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">HTTPS</text>
+<path id="k-student-device" d="M1320 963V1201" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="1261" y="1132" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">NFC card</text>
+<path id="k-web-api" d="M740 1142V1201" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="827" y="1178" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">HTTPS / JSON</text>
+<rect x="424" y="1226" width="6" height="36" rx="0" fill="#eff9f7" />
+<rect x="1050" y="1226" width="6" height="94" rx="0" fill="#eff9f7" />
+<path id="k-api-identity" d="M550 1266H393" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="470" y="1253" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Verify identity</text>
+<path id="k-device-api" d="M1090 1266H933" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="1010" y="1253" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">HTTPS / JSON</text>
+<text x="1010" y="1292" font-size="16" fill="#465f74" text-anchor="middle" font-weight="700">Grant request</text>
+<text x="1010" y="1312" font-size="16" fill="#465f74" text-anchor="middle" font-weight="700">and evidence</text>
+<path id="k-api-db" d="M600 1329V1377" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="641" y="1361" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">SQL</text>
+<path id="k-api-cache" d="M875 1329V1377" fill="none" stroke="#435f76" stroke-width="2.6" marker-end="url(#tip)" stroke-linejoin="round"/>
+<text x="942" y="1361" font-size="17" fill="#465f74" text-anchor="middle" font-weight="700">Read / fill</text>
+<text x="227" y="1449" font-size="17" fill="#465f74" text-anchor="middle" font-weight="400">Arrows show the caller.</text>
+<text x="227" y="1474" font-size="17" fill="#465f74" text-anchor="middle" font-weight="400">Responses are implicit.</text>
+<text x="1253" y="1449" font-size="17" fill="#465f74" text-anchor="middle" font-weight="400">External adapters are</text>
+<text x="1253" y="1474" font-size="17" fill="#465f74" text-anchor="middle" font-weight="400">provisional in this design.</text>
+</g></svg>

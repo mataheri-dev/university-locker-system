@@ -2,9 +2,9 @@
 
 **Project:** University Locker Reservation and Smart Locker Management System  
 **Document:** Quality Attribute Scenarios  
-**Version:** 0.3<br>
-**Status:** Mission 00 revision for owner review<br>
-**Last Updated:** 2026-12-28
+**Version:** 0.4<br>
+**Status:** Mission 01 design review<br>
+**Last Updated:** 2026-12-30
 
 ---
 
@@ -16,7 +16,7 @@ A scenario with a target marked TBD is intentionally incomplete as a numeric acc
 
 ## 2. Scope
 
-The document contains nine scenarios covering the ten NFRs: reliability, security, authorization, data integrity, performance, availability, maintainability, usability, auditability, and scalability. Security and authorization share QAS-02 because they are closely related but remain separate requirements.
+The document contains eleven scenarios covering the twelve NFRs: reliability, security, authorization, data integrity, performance, availability, maintainability, usability, auditability, scalability, observability and testability. Security and authorization share QAS-02 because they are closely related but remain separate requirements.
 
 ## 3. Scenario Structure
 
@@ -45,7 +45,7 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 | Response | The system confirms no more than one conflicting reservation for a locker. Requests that cannot be fulfilled are rejected, and occupied, unknown-occupancy, or operationally ineligible lockers are not assigned. |
 | Response Measure | For N independent valid requests and K equivalent available lockers in a healthy, fixed-capacity run, exactly min(N, K) succeed. Require zero conflicting assignments and one current locker per success. Include retries and competing replacements (AC-04-03, AC-04-06, AC-04-08, AC-13-03). |
 
-**Verification Method:** Concurrent reservation tests, repeatable race tests, and consistency checks. The concurrency-control mechanism is a later design decision.
+**Verification Method:** Concurrent reservation tests, repeatable race tests, and consistency checks. See [ADR-004](../architecture/adr/ADR-004.md) for the selected mechanism.
 
 ### QAS-02: Authentication, Security, and Access Authorization
 
@@ -175,6 +175,38 @@ The document contains nine scenarios covering the ten NFRs: reliability, securit
 
 **Verification Method:** Load testing, scalability testing, and performance monitoring after capacity assumptions are approved.
 
+### QAS-10: Diagnose an uncertain unlock
+
+**Related Requirement:** NFR-11 — Observability<br>
+**Related Business Rules:** BR-27, BR-32, BR-33, BR-38, BR-39
+
+| Element | Description |
+| :--- | :--- |
+| Source | Trusted controller and an authorized Locker Operator. |
+| Stimulus | A grant times out and a delayed result arrives twice. |
+| Environment | An assigned site under investigation, with a second site outside the operator's scope. |
+| Artifact | Device decision history, recovery events and outcome metrics. |
+| Response | Correlate grant, assignment, occurrence and receipt times, timeout, resolution and replay. Distinguish attempts from business effects. Restrict detail by location. |
+| Response Measure | Reconstruct the full sequence for AC-07-05 with one effective resolution, no cross-site disclosure and no credential payload. Distinguish timeout, denial, failure and success in the fixture set. |
+
+**Verification Method:** Compare redacted diagnostics and metric changes against the known event script. Repeat with an out-of-scope principal and inspect the read audit (AC-12-04).
+
+### QAS-11: Repeatable lifecycle tests
+
+**Related Requirement:** NFR-12 — Testability<br>
+**Related Business Rules:** BR-21, BR-28, BR-32, BR-33, BR-34, BR-38
+
+| Element | Description |
+| :--- | :--- |
+| Source | Test engineer using a simulated controller and identity provider. |
+| Stimulus | Replay a paused first-use window, a late result and a duplicate confirmation. |
+| Environment | Isolated test data, controlled clock and no live hardware or identity dependency. |
+| Artifact | Device and identity adapters, lifecycle processing and release records. |
+| Response | Reset the fixture, inject the same sequence and compare resulting states, times, decisions and effects. |
+| Response Measure | Each replay of AC-11-05 restores the 08:45 deadline. AC-11-06 preserves timely evidence. Duplicate release keeps one trusted timestamp. Normalized results match across runs. |
+
+**Verification Method:** Replay from a clean fixture, normalizing generated IDs only. Move occurrence across the deadline as a negative control and check that a late first use cannot activate the booking.
+
 ## 5. Pending Quality Targets
 
 The following values have deliberately not been invented. They must be agreed upon based on university expectations, technical constraints, and course requirements before being used as acceptance thresholds.
@@ -206,6 +238,8 @@ The following values have deliberately not been invented. They must be agreed up
 | NFR-08 | Usability | QAS-07 |
 | NFR-09 | Auditability | QAS-08 |
 | NFR-10 | Scalability | QAS-09 |
+| NFR-11 | Observability | QAS-10 |
+| NFR-12 | Testability | QAS-11 |
 
 ## 7. Open Questions
 
@@ -227,6 +261,7 @@ These open items align with `../requirements.md` Section 14. They do not change 
 | 0.1 | 2026-12-27 | Initial quality attribute scenarios. | Superseded draft |
 | 0.2 | 2026-12-28 | Aligned BR references, separated occupancy from operational status, clarified release and audit behavior, and preserved unknown numeric targets as TBD. | Mission 00 Draft |
 | 0.3 | 2026-12-28 | Added pass conditions, measurement methods and review dependencies for the nine quality scenarios. | Pending final review |
+| 0.4 | 2026-12-30 | Added diagnostic correlation and deterministic device replay scenarios. | Pending team review |
 
 **AI Assistance:** AI assistance was used to draft and cross-check the quality attribute scenarios against the SRS and business rules.
 
