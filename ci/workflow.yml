@@ -1,0 +1,41 @@
+name: Mission 02 · Monolith
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE_FILE: infrastructure/docker/docker-compose.yml
+      COMPOSE_PROJECT_NAME: locker-ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate workflow mirror and Compose
+        run: |
+          cmp ci/workflow.yml .github/workflows/monolith.yml
+          docker compose config --quiet
+          node --check frontend/app.js
+      - name: Build and start the demo
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Check formatting, lint and run unit and integration suites
+        run: |
+          docker compose exec -T backend ruff format --check services migrations tests
+          docker compose exec -T backend ruff check --no-cache services migrations tests
+          docker compose exec -T backend pytest tests/unit tests/integration -q --cov=services --cov-report=term-missing --cov-report=xml:/tmp/coverage.xml
+          docker compose cp backend:/tmp/coverage.xml coverage.xml
+      - name: Check the student journey through nginx
+        run: |
+          curl -fsS http://127.0.0.1:3000/api/health
+          python -m pip install playwright
+          python ci/browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: coverage.xml
+          if-no-files-found: error
+      - if: failure()
+        run: docker compose logs --tail 60
+      - if: always()
+        run: docker compose down --volumes

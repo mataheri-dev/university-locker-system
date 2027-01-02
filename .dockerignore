@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!services/
+!services/**
+!migrations/
+!migrations/**
+!alembic.ini
+!logging.json
+!tests/
+!tests/**
+!docs/
+!docs/specifications/
+!docs/specifications/openapi.yaml
+!pyproject.toml
+**/__pycache__/

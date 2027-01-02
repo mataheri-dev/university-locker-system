@@ -7,8 +7,8 @@ info:
     Draft API contract for the University Locker Reservation and Smart Locker
     Management System.
 
-    All operations in this document are planned contract operations. They are
-    not evidence of implemented endpoints. Identity-provider integration,
+    Mission 02 implements six booking operations in a local demo. Check x-status
+    on each operation for coverage. University identity-provider integration,
     NFC credential exchange, physical locker hardware, and the trusted method
     for confirming that a locker is empty remain subject to later design.
 
@@ -25,8 +25,8 @@ info:
   contact:
     name: Project Owner
 servers:
-  - url: https://api.example.invalid
-    description: Placeholder server URL; replace when a deployment environment is defined.
+  - url: http://127.0.0.1:8000
+    description: Mission 02 local demo. See x-status for the supported subset.
 security:
   - bearerAuth: []
 tags:
@@ -62,7 +62,7 @@ paths:
       operationId: listLocations
       summary: List student-accessible locker locations
       description: Return active locations within the caller’s permitted scope.
-      x-status: planned
+      x-status: implemented
       x-requirements: [FR-02]
       x-roles: [Student, University Administrator, Locker Operator]
       responses:
@@ -95,7 +95,7 @@ paths:
         It does not disclose locker identifiers or locker numbers for student
         selection. Occupied, unknown-occupancy, inactive, maintenance, and
         conflictingly reserved lockers are excluded from the count.
-      x-status: planned
+      x-status: implemented
       x-requirements: [FR-03, FR-04, FR-19]
       x-roles: [Student, University Administrator, Locker Operator]
       parameters:
@@ -154,13 +154,13 @@ paths:
         configured duration limits and non-overlap across sites per student.
         Return the original result on retry by the same actor with the same
         key and payload. Reject different content under that key with 409.
-      x-status: planned
+      x-status: implemented
       x-requirements: [FR-04, FR-05, FR-06, FR-07, FR-19]
       parameters:
         - name: Idempotency-Key
           in: header
           required: true
-          schema: {type: string, minLength: 1}
+          schema: {type: string, minLength: 1, maxLength: 200}
       x-roles: [Student]
       requestBody:
         required: true
@@ -177,6 +177,8 @@ paths:
                 $ref: '#/components/schemas/Reservation'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -197,7 +199,7 @@ paths:
       operationId: listOwnReservations
       summary: List the authenticated student's reservations
       description: Returns only reservations owned by the authenticated student.
-      x-status: planned
+      x-status: implemented
       x-requirements: [FR-08]
       x-roles: [Student]
       parameters:
@@ -219,6 +221,8 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -232,7 +236,7 @@ paths:
       operationId: getReservation
       summary: Get one reservation
       description: A student may retrieve only their own reservation; authorized administrative access is subject to role permissions.
-      x-status: planned
+      x-status: implemented
       x-requirements: [FR-08, FR-18, FR-22]
       x-roles: [Student, University Administrator, Locker Operator]
       parameters:
@@ -249,6 +253,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -268,7 +274,7 @@ paths:
         reservation. Acceptance is governed by the university cancellation
         policy. Voluntary cancellation is only available before startAt and cannot
         make an occupied or not-confirmed-empty locker available for reassignment.
-      x-status: planned
+      x-status: implemented
       x-requirements: [FR-09]
       x-roles: [Student]
       parameters:
@@ -296,6 +302,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

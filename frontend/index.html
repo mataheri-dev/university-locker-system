@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Lockers</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <strong><span class="mark" aria-hidden="true">▥</span> Campus Lockers</strong>
+    <div><span id="who">Student demo</span> <button id="leave" class="link" hidden>Sign out</button></div>
+  </div></header>
+  <main class="wrap">
+    <section id="welcome">
+      <div>
+        <p class="eyebrow">Campus services &nbsp; / &nbsp; Storage</p>
+        <h1>A place for<br>your things.</h1>
+        <p>Pick a time and a campus location. We’ll assign a free locker when you book.</p>
+        <svg class="art" viewBox="0 0 360 132" aria-hidden="true">
+          <defs><g id="unit" stroke="#173832" stroke-width="2">
+            <rect width="66" height="118" rx="4"/><path d="M20 14h26m-26 6h26m-26 6h26"/>
+            <rect x="50" y="58" width="6" height="17" rx="3" fill="#173832"/>
+          </g></defs>
+          <use href="#unit" x="2" y="8" fill="#c6dfd0"/><use href="#unit" x="74" y="8" fill="#c6dfd0"/>
+          <use href="#unit" x="146" y="8" fill="#ffc360"/><use href="#unit" x="218" y="8" fill="#c6dfd0"/>
+          <use href="#unit" x="290" y="8" fill="#c6dfd0"/>
+        </svg>
+      </div>
+      <form class="card" id="login">
+        <h2>Student sign in</h2>
+        <label>Username<input id="name" autocomplete="username" required value="sara"></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+        <p class="hint">Local demo accounts <b>sara</b> and <b>ali</b> use <b>campus-demo</b> by default.</p>
+      </form>
+    </section>
+    <p id="message" role="status" hidden></p>
+    <section id="dashboard" hidden>
+      <p class="eyebrow">Student services</p>
+      <h1>My lockers</h1>
+      <div class="grid">
+        <form class="card" id="booking">
+          <h2>New reservation</h2>
+          <label>Location<select id="location" required></select></label>
+          <label>Start time <small id="zone"></small><input type="datetime-local" id="start" required></label>
+          <label>Duration<select id="duration"></select></label>
+          <p class="hint">Book up to 7 days ahead. No fee.</p>
+          <button id="check">Check availability</button>
+          <p id="capacity" aria-live="polite"></p>
+          <button id="reserve" type="button" hidden>Confirm reservation</button>
+        </form>
+        <section>
+          <div class="bar"><h2>My reservations</h2><button class="link" id="refresh">Refresh</button></div>
+          <div id="list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

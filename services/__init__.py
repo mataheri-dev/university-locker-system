@@ -1,0 +1,1 @@
+"""University locker modular monolith."""
